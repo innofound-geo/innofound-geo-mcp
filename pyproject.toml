@@ -1,14 +1,54 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
-name = "innofound-geo-tools"
-version = "1.0.0"
-description = "Free zero-key AI crawler & GEO readability CLI and offline SHA-256 evidence pack verifier for InnoFound GEO (32-tool Remote MCP)."
+name = "innofound-geo"
+version = "0.1.0"
+description = "Zero-dependency AI crawler & GEO readability checkup CLI (RFC 9309 + llms.txt SPA guard) and offline SHA-256 evidence pack verifier by InnoFound GEO."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "InnoFound GEO", email = "support@innofound.com" }]
-keywords = ["geo", "mcp", "ai-search", "seo", "sha256", "crawler", "llms-txt"]
+keywords = [
+    "geo",
+    "generative-engine-optimization",
+    "ai-search",
+    "mcp",
+    "llms-txt",
+    "robots-txt",
+    "crawler",
+    "seo",
+    "sha256",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Utilities",
+]
+dependencies = []
+
+[project.scripts]
+innofound-geo = "innofound_geo.cli:main"
+innofound-crawler-check = "innofound_geo.crawler_check:main"
+innofound-verify-evidence = "innofound_geo.verify_evidence:main"
 
 [project.urls]
 Homepage = "https://www.innofound.com"
 Documentation = "https://www.innofound.com/docs/mcp"
 Repository = "https://github.com/innofound-geo/innofound-geo-mcp"
+"Free Web Checkup" = "https://www.innofound.com/tools/ai-crawler-check"
+"Glama MCP Connector" = "https://glama.ai/mcp/connectors/com.innofound/inno-found-geo"
+"LobeHub MCP" = "https://lobehub.com/mcp/innofound-geo-mcp"
+
+[tool.setuptools.packages.find]
+where = ["src"]
