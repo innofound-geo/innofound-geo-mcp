@@ -6,6 +6,9 @@
 [![Tools](https://img.shields.io/badge/Tools-32%20Atomic%20GEO%20Tools-6366f1)](https://www.innofound.com/docs/mcp)
 [![Free Crawler Check](https://img.shields.io/badge/Free%20Tool-AI%20Crawler%20Check-f59e0b)](https://www.innofound.com/tools/ai-crawler-check)
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate)](LICENSE)
+[![InnoFound GEO MCP connector](https://glama.ai/mcp/connectors/com.innofound/inno-found-geo/badges/score.svg)](https://glama.ai/mcp/connectors/com.innofound/inno-found-geo)
+[![LobeHub MCP](https://img.shields.io/badge/LobeHub-MCP%20Marketplace-000000)](https://lobehub.com/mcp/innofound-geo-mcp)
+[![LobeHub 中文](https://img.shields.io/badge/LobeHub-%E4%B8%AD%E6%96%87%E7%9B%AE%E5%BD%95-000000)](https://lobehub.com/zh/mcp/innofound-geo-mcp)
 
 **InnoFound GEO** ([innofound.com](https://www.innofound.com), Chinese: **宜动发现**) is a global white-box **Generative Engine Optimization (GEO)** and AI search visibility platform tracking **21 live web-sampled AI engines**:
 
@@ -130,6 +133,8 @@ All self-serve monthly plans (tax-exclusive) include **zero-markup BYOK** on eve
 | **Agency** | `$369` / `¥2,699` | `29,800` | `18+` | 10 white-label client workspaces (`+$29`/`+¥199` extra) + full 32-tool Agent MCP |
 
 ### Public Links
+- **Glama MCP Connector**: https://glama.ai/mcp/connectors/com.innofound/inno-found-geo
+- **LobeHub MCP Marketplace**: https://lobehub.com/mcp/innofound-geo-mcp · https://lobehub.com/zh/mcp/innofound-geo-mcp
 - **MCP & Agent API Docs**: https://www.innofound.com/docs/mcp
 - **Platform Comparison**: https://www.innofound.com/compare
 - **Entity Disambiguation Map**: https://www.innofound.com/entity-map
