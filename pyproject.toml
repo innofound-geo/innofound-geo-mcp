@@ -1,0 +1,14 @@
+[project]
+name = "innofound-geo-tools"
+version = "1.0.0"
+description = "Free zero-key AI crawler & GEO readability CLI and offline SHA-256 evidence pack verifier for InnoFound GEO (32-tool Remote MCP)."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [{ name = "InnoFound GEO", email = "support@innofound.com" }]
+keywords = ["geo", "mcp", "ai-search", "seo", "sha256", "crawler", "llms-txt"]
+
+[project.urls]
+Homepage = "https://www.innofound.com"
+Documentation = "https://www.innofound.com/docs/mcp"
+Repository = "https://github.com/innofound-geo/innofound-geo-mcp"

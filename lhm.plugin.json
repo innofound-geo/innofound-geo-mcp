@@ -1,0 +1,826 @@
+{
+  "identifier": "innofound-geo-mcp",
+  "name": "InnoFound GEO MCP",
+  "version": "1.0.0",
+  "author": "InnoFound GEO",
+  "authorUrl": "https://github.com/innofound-geo",
+  "category": "tools",
+  "cloudEndpoint": "https://www.innofound.com/api/mcp",
+  "homepage": "https://www.innofound.com/docs/mcp",
+  "icon": "https://www.innofound.com/favicon.svg",
+  "description": "White-box Generative Engine Optimization (GEO) & AI search visibility remote MCP server with 32 atomic tools across 21 Global and China AI engines.",
+  "tags": [
+    "geo",
+    "generative-engine-optimization",
+    "ai-search",
+    "ai-visibility",
+    "seo",
+    "marketing",
+    "analytics",
+    "streamable-http",
+    "sha256"
+  ],
+  "localizations": [
+    {
+      "locale": "zh-CN",
+      "name": "InnoFound GEO（宜动发现）MCP",
+      "description": "覆盖 21 款全球主流 AI 与中国 AI 引擎的白盒 GEO 与 AI 搜索可见性远程 MCP 服务，原生提供 32 个原子工具与本地零上传 SHA-256 证据包验真。",
+      "tags": [
+        "GEO",
+        "AI搜索优化",
+        "可见性监测",
+        "豆包App",
+        "MCP",
+        "白盒验真"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "action_plan_generate",
+      "description": "[L2] Run full gap diagnostics and persist a prioritized GEO optimization action plan.",
+      "inputSchema": {
+        "properties": {
+          "audit_score": {
+            "type": "number"
+          },
+          "industry": {
+            "type": "string"
+          },
+          "phase": {
+            "default": "30d",
+            "type": "string"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "action_plan_list",
+      "description": "[L1] List the latest generated GEO action plan tasks, priority, status, and due dates.",
+      "inputSchema": {
+        "properties": {
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "action_task_retest",
+      "description": "[L3] Mark a GEO optimization task complete with evidence URL and schedule verification retest (flat 2 pts platform / 1 pt BYOK).",
+      "inputSchema": {
+        "properties": {
+          "note": {
+            "type": "string"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          },
+          "task_id": {
+            "type": "integer"
+          },
+          "urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "task_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "agency_portfolio",
+      "description": "[L1] Get visibility and period delta across all client projects accessible to the agency.",
+      "inputSchema": {
+        "properties": {},
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "agent_quota_status",
+      "description": "[L1] Inspect current 5-hour window, 7-day rolling quota, and booster pack balance (0 points).",
+      "inputSchema": {
+        "properties": {},
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "ai_traffic_summary",
+      "description": "[L1] Get four-stage AI crawl-to-conversion funnel, crawler verification stats, and per-engine referral leaderboard.",
+      "inputSchema": {
+        "properties": {
+          "days": {
+            "default": 30,
+            "maximum": 365,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "ai_traffic_url_matrix",
+      "description": "[L1] List URLs classified by AI crawler access vs AI answer citation state (blocked, not_crawled, crawled_not_cited, healthy).",
+      "inputSchema": {
+        "properties": {
+          "days": {
+            "default": 30,
+            "maximum": 365,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "blocked",
+              "not_crawled",
+              "crawled_not_cited",
+              "healthy"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "attribution_report",
+      "description": "[L1] Summarize AI referral / crawler attribution impact over N days.",
+      "inputSchema": {
+        "properties": {
+          "days": {
+            "default": 30,
+            "maximum": 90,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "brand_fact_manage",
+      "description": "[L1] List, create, delete canonical brand facts, or check answer accuracy against facts.",
+      "inputSchema": {
+        "properties": {
+          "action": {
+            "default": "list",
+            "enum": [
+              "list",
+              "create",
+              "delete",
+              "check"
+            ],
+            "type": "string"
+          },
+          "claim_text": {
+            "type": "string"
+          },
+          "claim_type": {
+            "default": "other",
+            "description": "Fact category when creating a brand fact.",
+            "enum": [
+              "name",
+              "pricing",
+              "feature",
+              "certification",
+              "spec",
+              "founder",
+              "other"
+            ],
+            "type": "string"
+          },
+          "fact_id": {
+            "type": "integer"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "competitor_add",
+      "description": "[L1] Append one or more competitor brand names to the project configuration idempotently.",
+      "inputSchema": {
+        "properties": {
+          "competitors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "competitors"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "competitor_benchmark",
+      "description": "[L1] Compare share of voice, average rank, and per-engine win rates against competitors.",
+      "inputSchema": {
+        "properties": {
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "competitor_discover",
+      "description": "[L2] Extract recurring competitor brand candidates from saved conversational AI answers.",
+      "inputSchema": {
+        "properties": {
+          "limit": {
+            "default": 8,
+            "maximum": 20,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "content_brief_generate",
+      "description": "[L2] Generate a citation-anchored GEO optimization content brief for a question or action task.",
+      "inputSchema": {
+        "properties": {
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "engine_breakdown",
+      "description": "[L1] Get per-AI-engine mention rate, citation share, and rank distribution.",
+      "inputSchema": {
+        "properties": {
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "evidence_search",
+      "description": "[L1] Search saved AI answer evidence rows by engine platform, keyword query, or limit.",
+      "inputSchema": {
+        "properties": {
+          "keyword": {
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "project_create",
+      "description": "[L1] Create a new GEO monitoring project with brand, industry, competitors, aliases, and brand domains.",
+      "inputSchema": {
+        "properties": {
+          "brand": {
+            "type": "string"
+          },
+          "brand_aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "brand_domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "competitors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "industry": {
+            "default": "generic",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "brand"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "project_delete",
+      "description": "[L1] Soft-delete (default) or hard-cascade-delete a GEO project owned by the caller.",
+      "inputSchema": {
+        "properties": {
+          "hard": {
+            "default": false,
+            "type": "boolean"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "project_overview",
+      "description": "[L1] Get latest brand visibility, share of voice, top-3 rate, citations count, and 7-point trend.",
+      "inputSchema": {
+        "properties": {
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "project_top_gaps",
+      "description": "[L1] Get prioritized GEO gaps across engine visibility, blind questions, and competitor citations.",
+      "inputSchema": {
+        "properties": {
+          "limit": {
+            "default": 5,
+            "maximum": 20,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "project_update",
+      "description": "[L1] Update project name, brand, industry, brand aliases, competitors, or brand domains.",
+      "inputSchema": {
+        "properties": {
+          "brand": {
+            "type": "string"
+          },
+          "brand_aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "brand_domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "competitors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "industry": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "question_batch_create",
+      "description": "[L1] Add up to 50 tracked GEO questions to a project in one atomic batch.",
+      "inputSchema": {
+        "properties": {
+          "items": {
+            "items": {
+              "properties": {
+                "intent_group": {
+                  "type": "string"
+                },
+                "persona": {
+                  "type": "string"
+                },
+                "question": {
+                  "type": "string"
+                },
+                "region": {
+                  "default": "cn",
+                  "description": "Target region code for the question.",
+                  "enum": [
+                    "cn",
+                    "us",
+                    "jp",
+                    "uk"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "question"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "question_delete",
+      "description": "[L1] Delete one or more tracked GEO questions by qid in the project scope.",
+      "inputSchema": {
+        "properties": {
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          },
+          "qids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "qids"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "question_gaps",
+      "description": "[L1] Inspect blind questions and missed engines across the project prompt catalog.",
+      "inputSchema": {
+        "properties": {
+          "limit": {
+            "default": 30,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "question_list",
+      "description": "[L1] List tracked GEO prompt questions with persona, intent group, region, and priority.",
+      "inputSchema": {
+        "properties": {
+          "include_inactive": {
+            "default": false,
+            "type": "boolean"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "question_persona_suggest",
+      "description": "[L2] Synthesize audience persona and buying-intent clusters for untracked or ungrouped questions.",
+      "inputSchema": {
+        "properties": {
+          "apply": {
+            "default": false,
+            "type": "boolean"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          },
+          "question_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "report_executive_summary",
+      "description": "[L1] Retrieve executive grade, narrative KPIs, and recent report export records.",
+      "inputSchema": {
+        "properties": {
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "report_live_link_manage",
+      "description": "[L1] List, create, or revoke public live report links for the project.",
+      "inputSchema": {
+        "properties": {
+          "action": {
+            "default": "list",
+            "enum": [
+              "list",
+              "create",
+              "revoke"
+            ],
+            "type": "string"
+          },
+          "link_id": {
+            "type": "integer"
+          },
+          "password": {
+            "type": "string"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          },
+          "tier": {
+            "default": "monthly",
+            "type": "string"
+          },
+          "ttl_days": {
+            "default": 30,
+            "maximum": 365,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "sampling_job_status",
+      "description": "[L1] Query async status, progress, completed evidence count, and result/error for a sampling task_id or job_id (0 points).",
+      "inputSchema": {
+        "properties": {
+          "job_id": {
+            "type": "string"
+          },
+          "limit": {
+            "default": 5,
+            "maximum": 20,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "sampling_run_now",
+      "description": "[L3] Execute or schedule a GEO multi-engine sampling run (flat 2 pts platform / 1 pt BYOK per invocation; answer quota metered separately).",
+      "inputSchema": {
+        "properties": {
+          "platforms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "samples": {
+            "default": 1,
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "schedule_only": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "site_geo_audit",
+      "description": "[L3] Inspect or trigger technical GEO readiness audit (robots, llms.txt, schema, citations) for a URL.",
+      "inputSchema": {
+        "properties": {
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          },
+          "timeout": {
+            "default": 12,
+            "maximum": 30,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "source_opportunities",
+      "description": "[L1] List top cited domains broken down by owned/earned/competitor and actionable outreach targets.",
+      "inputSchema": {
+        "properties": {
+          "limit": {
+            "default": 15,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "tracking_plan_configure",
+      "description": "[L1] Update project tracking schedule frequency, enabled state, target platforms, or stop active runs. To disable scheduled tracking, pass enabled=false (and optionally stop_active=true) without frequency.",
+      "inputSchema": {
+        "properties": {
+          "enabled": {
+            "description": "Enable or disable automated scheduled tracking.",
+            "type": "boolean"
+          },
+          "frequency": {
+            "description": "Scheduled tracking cadence. Omit frequency and pass enabled=false (optionally stop_active=true) to disable automated tracking.",
+            "enum": [
+              "standard",
+              "auto",
+              "daily",
+              "every_3d",
+              "weekly",
+              "biweekly"
+            ],
+            "type": "string"
+          },
+          "platforms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "project_id": {
+            "description": "Target project ID",
+            "type": "string"
+          },
+          "stop_active": {
+            "default": false,
+            "description": "Stop any currently running or queued sampling task.",
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    }
+  ]
+}
