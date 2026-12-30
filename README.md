@@ -1,4 +1,4 @@
-# InnoFound GEO MCP — 32-Tool Remote MCP Server for Autonomous GEO Operations
+# InnoFound GEO MCP — Free Local GEO Tools & 32-Tool Remote MCP Server
 
 [![Website](https://img.shields.io/badge/Website-innofound.com-2563eb)](https://www.innofound.com)
 [![MCP Docs](https://img.shields.io/badge/Docs-%2Fdocs%2Fmcp-0ea5e9)](https://www.innofound.com/docs/mcp)
@@ -12,18 +12,62 @@
 - **Global AI**: ChatGPT, Perplexity, Google Gemini, Google AI Overviews, Google AI Mode, Claude, Copilot, Grok, Mistral, Cohere, Groq
 - **China AI**: DeepSeek, Zhipu GLM, Doubao, **Doubao App** (mobile UI including commerce, live, and group-buy cards), Qwen, Tencent Yuanbao, Baidu ERNIE, StepFun, MiniMax, Baichuan
 
-This repository provides zero-install connection templates, Python/CLI examples, and an open-source offline **SHA-256 evidence pack verifier** for the **InnoFound GEO Remote MCP Server** (`https://www.innofound.com/api/mcp`) and unified **Agent REST API** (`https://www.innofound.com/api/v1/agent/*`).
+This repository gives you **two things**:
+1. **Free, zero-dependency, zero-API-key local Python CLIs** you can run immediately (no signup required):
+   - [`scripts/ai_crawler_check.py`](scripts/ai_crawler_check.py) — Audit any website's `robots.txt` (9 Global & China AI crawlers), `/llms.txt`, XML sitemap, SSR text density, and JSON-LD structured data right from your terminal or CI.
+   - [`scripts/verify_evidence.py`](scripts/verify_evidence.py) — Independently verify InnoFound GEO JSON evidence packs offline via canonical **SHA-256** (zero upload).
+2. **Zero-install connection templates** for the hosted **InnoFound GEO Remote MCP Server** (`https://www.innofound.com/api/mcp`, 32 atomic GEO tools) and Agent REST API (`https://www.innofound.com/api/v1/agent/*`).
 
 > **Entity Disambiguation**: InnoFound GEO (`https://www.innofound.com`, Chinese: 宜动发现) is a B2B SaaS platform for Generative Engine Optimization (GEO) and AI search visibility monitoring. It is unrelated to **Innflows** (`innflows.com`), Innovation Fund Denmark's **Innofounder** grant program, or civil-engineering **Profound SIT** hardware. See our public [Entity Map](https://www.innofound.com/entity-map).
 
 ---
 
-## Quick Start (Hosted Streamable HTTP — Zero Local Server Required)
+## Try Immediately — Zero Account, Zero API Key Required
+
+Requires only Python 3.10+ (standard library only, zero `pip install`):
+
+### 1. Local AI Crawler & GEO Readability Checkup CLI
+
+Audit whether your site blocks `OAI-SearchBot`, `ChatGPT-User`, `GPTBot`, `PerplexityBot`, `ClaudeBot`, `Googlebot`, `Bingbot`, `Bytespider`, or `Baiduspider`, and verify `/llms.txt`, `sitemap.xml`, SSR HTML readability, and JSON-LD:
+
+```bash
+# Run on any public website (no signup or API key needed)
+python3 scripts/ai_crawler_check.py https://example.com
+
+# Output structured JSON for CI/CD pipelines or coding agents
+python3 scripts/ai_crawler_check.py https://example.com/pricing --json
+
+# Run built-in offline self-test
+python3 scripts/ai_crawler_check.py --selftest
+```
+
+Prefer a browser UI? Run the zero-signup 10-point checkup at [innofound.com/tools/ai-crawler-check](https://www.innofound.com/tools/ai-crawler-check).
+
+### 2. Offline SHA-256 Evidence Pack Verifier (Zero Upload)
+
+Every metric in InnoFound GEO drills down to verbatim AI answers, cited URLs, 5-state anti-inflation labels, 95% Wilson confidence intervals, and an exportable JSON evidence pack sealed with canonical **SHA-256**:
+
+```bash
+# Local canonical SHA-256 integrity check only
+python3 scripts/verify_evidence.py path/to/evidence-pack.json
+
+# Local SHA-256 check + public ledger verification (sends ONLY pack_id & hash, never raw content)
+python3 scripts/verify_evidence.py path/to/evidence-pack.json --ledger
+
+# Run built-in deterministic self-test
+python3 scripts/verify_evidence.py --selftest
+```
+
+Browser zero-upload verifier (Web Crypto): [innofound.com/verify-evidence](https://www.innofound.com/verify-evidence).
+
+---
+
+## Connect the Hosted Remote MCP Server (32 Atomic GEO Tools)
 
 1. Sign in at [innofound.com](https://www.innofound.com) and create an Agent API Key (`ig_agent_...`) under **Agency Workbench → Agent Automation**.
 2. Connect your MCP client directly to **`https://www.innofound.com/api/mcp`** using the `X-Agent-Key` header (or `Authorization: Bearer <key>`).
 
-### 1. Claude Code CLI
+### Claude Code CLI
 
 ```bash
 export INNOFOUND_AGENT_KEY="ig_agent_YOUR_KEY"
@@ -34,7 +78,7 @@ claude mcp add --transport http innofound-geo https://www.innofound.com/api/mcp 
 
 See [`examples/claude_code.sh`](examples/claude_code.sh).
 
-### 2. Antigravity / Cursor / Windsurf / VS Code (`mcp_config.json`)
+### Antigravity / Cursor / Windsurf / VS Code (`mcp_config.json`)
 
 ```json
 {
@@ -51,7 +95,7 @@ See [`examples/claude_code.sh`](examples/claude_code.sh).
 
 See [`examples/mcp_config.json`](examples/mcp_config.json).
 
-### 3. Python / OpenAI / Anthropic REST Agent API
+### Python / OpenAI / Anthropic REST Agent API
 
 ```bash
 export INNOFOUND_AGENT_KEY="ig_agent_YOUR_KEY"
@@ -71,27 +115,6 @@ The Agent REST API exposes OpenAI- and Anthropic-compatible JSON schemas for all
 | **L3 — Multi-Engine Sampling & Site Audits** | `2–5 pts` (`1 pt` BYOK) | `sampling_run_now`, `action_task_retest`, `site_geo_audit` |
 
 Full parameter schemas and error codes are documented at [innofound.com/docs/mcp](https://www.innofound.com/docs/mcp).
-
----
-
-## Offline SHA-256 Evidence Pack Verifier (Zero Upload)
-
-Every metric in InnoFound GEO drills down to verbatim AI answers, cited URLs, 5-state anti-inflation labels, 95% Wilson confidence intervals, and an exportable JSON evidence pack sealed with canonical **SHA-256**.
-
-Verify any exported evidence pack **100% locally** using Python standard library (zero dependencies, zero file upload):
-
-```bash
-# Local canonical SHA-256 integrity check only
-python3 scripts/verify_evidence.py path/to/evidence-pack.json
-
-# Local SHA-256 check + public ledger verification (sends ONLY pack_id & hash, never raw content)
-python3 scripts/verify_evidence.py path/to/evidence-pack.json --ledger
-
-# Run built-in deterministic self-test
-python3 scripts/verify_evidence.py --selftest
-```
-
-You can also verify packs directly in your browser (Web Crypto, zero upload) at [innofound.com/verify-evidence](https://www.innofound.com/verify-evidence).
 
 ---
 
@@ -122,9 +145,11 @@ All self-serve monthly plans (tax-exclusive) include **zero-markup BYOK** on eve
 
 **InnoFound GEO（宜动发现 · [innofound.com](https://www.innofound.com)）** 是面向全球企业的白盒生成式引擎优化（GEO）与 AI 搜索可见性监测平台，单一面板覆盖 **21 款全球主流 AI 与中国 AI 引擎的联网实测采样**（含 ChatGPT、Perplexity、Google Gemini、Google AI Overviews、Google AI Mode、Claude、DeepSeek、豆包网页与 **豆包 App 移动端商品/直播/团购卡**、通义千问、腾讯元宝、智谱 GLM 等）。
 
+- **免注册、免 Key 即可直接运行的本地 CLI**：
+  - `python3 scripts/ai_crawler_check.py https://你的域名` — 5 秒检查 9 大全球/中国 AI 爬虫放行情况、`/llms.txt`、`sitemap.xml`、SSR 可读性与 JSON-LD 结构化数据（支持 `--json` 接入 CI）；
+  - `python3 scripts/verify_evidence.py pack.json` — 纯本地零上传计算规范化 SHA-256 校验离线证据包。
 - **远程 MCP 端点**：`https://www.innofound.com/api/mcp`（Streamable HTTP，原生开放 32 个原子 GEO 工具，免本地部署，支持 Claude Code、Antigravity、Cursor、Windsurf 等客户端）
-- **白盒验真标准**：五态去水、四层重名隔离、95% Wilson 置信区间，以及本仓库开源的本地零上传 SHA-256 证据包校验工具（`scripts/verify_evidence.py`）
-- **免费免登录体检**：10 项官网 AI 爬虫与可读性诊断工具 https://www.innofound.com/tools/ai-crawler-check
+- **免登录网页版体检**：https://www.innofound.com/tools/ai-crawler-check
 
 ## License
 
