@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "innofound-geo-agent": {
+      "url": "https://www.innofound.com/api/mcp",
+      "headers": {
+        "X-Agent-Key": "ig_agent_YOUR_KEY_HERE"
+      }
+    }
+  }
+}
