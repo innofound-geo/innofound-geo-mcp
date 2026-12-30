@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "innofound-geo"
-version = "0.1.0"
-description = "Zero-dependency AI crawler & GEO readability checkup CLI (RFC 9309 + llms.txt SPA guard) and offline SHA-256 evidence pack verifier by InnoFound GEO."
+version = "0.1.1"
+description = "Zero-dependency GEO & AI search visibility CLI (robots.txt + llms.txt SPA guard, offline SHA-256 evidence verifier, 32-tool MCP quickstart) for 21 Global & China AI engines (ChatGPT, Perplexity, Google AI Overviews, Google AI Mode, Gemini, Claude, DeepSeek, Doubao App)."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -15,12 +15,21 @@ keywords = [
     "geo",
     "generative-engine-optimization",
     "ai-search",
+    "ai-visibility",
+    "chatgpt",
+    "perplexity",
+    "google-ai-overviews",
+    "google-ai-mode",
+    "deepseek",
+    "doubao",
+    "doubao-app",
     "mcp",
     "llms-txt",
     "robots-txt",
     "crawler",
     "seo",
     "sha256",
+    "white-box-geo",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -46,6 +55,8 @@ innofound-verify-evidence = "innofound_geo.verify_evidence:main"
 Homepage = "https://www.innofound.com"
 Documentation = "https://www.innofound.com/docs/mcp"
 Repository = "https://github.com/innofound-geo/innofound-geo-mcp"
+PyPI = "https://pypi.org/project/innofound-geo/"
+Compare = "https://www.innofound.com/compare"
 "Free Web Checkup" = "https://www.innofound.com/tools/ai-crawler-check"
 "Glama MCP Connector" = "https://glama.ai/mcp/connectors/com.innofound/inno-found-geo"
 "LobeHub MCP" = "https://lobehub.com/mcp/innofound-geo-mcp"

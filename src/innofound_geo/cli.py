@@ -3,6 +3,7 @@
 Subcommands:
   innofound-geo check <url> [--json] [--timeout 10]
   innofound-geo verify <pack.json> [--ledger]
+  innofound-geo engines [--region all|global|china] [--json]
   innofound-geo mcp-config [--client claude|cursor|json]
   innofound-geo --selftest
 """
@@ -14,7 +15,7 @@ import json
 import sys
 from typing import Sequence
 
-from . import __version__
+from . import SUPPORTED_AI_ENGINES, __version__
 from . import crawler_check, verify_evidence
 
 REMOTE_MCP_URL = "https://www.innofound.com/api/mcp"
@@ -23,7 +24,7 @@ REMOTE_MCP_URL = "https://www.innofound.com/api/mcp"
 def print_mcp_config(client: str) -> int:
     if client == "claude":
         print(
-            'claude mcp add --transport http innofound-geo '
+            "claude mcp add --transport http innofound-geo "
             f'{REMOTE_MCP_URL} --header "X-Agent-Key: YOUR_AGENT_KEY"'
         )
         return 0
@@ -40,11 +41,29 @@ def print_mcp_config(client: str) -> int:
     return 0
 
 
+def print_engines(region: str, as_json: bool) -> int:
+    items = [
+        e for e in SUPPORTED_AI_ENGINES if region == "all" or e["region"] == region
+    ]
+    if as_json:
+        print(json.dumps({"count": len(items), "engines": items}, indent=2))
+        return 0
+
+    print(f"InnoFound GEO Supported AI Search Engines ({len(items)} active):")
+    for e in items:
+        print(f"  {e['id']:<16} {e['label']:<22} [{e['region']}] ({e['surface']})")
+    return 0
+
+
 def run_selftest() -> int:
     rc1 = crawler_check.run_selftest()
     rc2 = verify_evidence.run_selftest()
     assert rc1 == 0 and rc2 == 0
-    print(f"INNOFOUND_GEO_CLI_SELFTEST=PASS version={__version__}")
+    assert len(SUPPORTED_AI_ENGINES) == 21
+    ids = {e["id"] for e in SUPPORTED_AI_ENGINES}
+    for required in ("chatgpt", "perplexity", "aio", "google_ai_mode", "deepseek", "doubao_app"):
+        assert required in ids, f"Missing required engine id: {required}"
+    print(f"INNOFOUND_GEO_CLI_SELFTEST=PASS version={__version__} engines={len(SUPPORTED_AI_ENGINES)}")
     return 0
 
 
@@ -53,7 +72,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         prog="innofound-geo",
         description=(
             "Zero-dependency AI crawler & GEO readability audit CLI, offline SHA-256 "
-            "evidence verifier, and remote MCP quickstart helper by InnoFound GEO."
+            "evidence verifier, 21-engine catalog, and remote MCP quickstart helper by InnoFound GEO."
         ),
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -89,6 +108,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Override public verification ledger endpoint",
     )
 
+    p_engines = sub.add_parser(
+        "engines",
+        help="List all 21 Global & China AI search engine platform IDs tracked by InnoFound GEO",
+    )
+    p_engines.add_argument(
+        "--region",
+        choices=("all", "global", "china"),
+        default="all",
+        help="Filter by engine region (default: all)",
+    )
+    p_engines.add_argument("--json", action="store_true", help="Output structured JSON list")
+
     p_mcp = sub.add_parser(
         "mcp-config",
         help="Print ready-to-paste remote MCP connection snippet (32 atomic GEO tools)",
@@ -116,6 +147,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.ledger:
             sub_argv.append("--ledger")
         return verify_evidence.main(sub_argv)
+
+    if args.command == "engines":
+        return print_engines(args.region, args.json)
 
     if args.command == "mcp-config":
         return print_mcp_config(args.client)
