@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .crawler_check import (
+    audit_llms_txt_spec,
     audit_url,
     is_bot_allowed,
     looks_like_html,
@@ -15,7 +16,7 @@ from .verify_evidence import (
     unwrap_pack,
 )
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 # Active 21 live web-sampled AI search engines tracked by InnoFound GEO
 # (11 Global AI + 10 China AI, aligned with https://www.innofound.com/api/mcp)
@@ -47,6 +48,7 @@ __all__ = [
     "HASH_SCOPE_KEYS",
     "SUPPORTED_AI_ENGINES",
     "__version__",
+    "audit_llms_txt_spec",
     "audit_url",
     "compute_canonical_sha256",
     "is_bot_allowed",

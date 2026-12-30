@@ -19,15 +19,20 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import http.client
+import ipaddress
 import json
 import re
+import socket
+import ssl
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from html.parser import HTMLParser
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 USER_AGENT = "InnoFound-GEO-Checkup/1.0 (+https://www.innofound.com/tools/ai-crawler-check)"
 MAX_BODY_BYTES = 1_500_000
@@ -44,8 +49,35 @@ TRACKED_BOTS: tuple[tuple[str, str], ...] = (
     ("Baiduspider", "Baidu"),
 )
 
-HTML_SNIFF_RE = re.compile(r"^\s*(?:<!doctype\s+html\b|<html\b|<head\b|<body\b|<meta\b)", re.IGNORECASE)
+HTML_SNIFF_RE = re.compile(r"^(?:<!doctype\s+html(?=[\s>])|<(?:html|head|body|meta)(?=[\s>/]|$))", re.IGNORECASE)
+MD_LINK_RE = re.compile(r"(?<!!)\[([^\]\n]{1,160})\]\(((?:[^()\s]|\([^()\s]*\)){1,500})\)")
+FENCED_CODE_RE = re.compile(r"```[\s\S]*?```|~~~[\s\S]*?~~~")
+INLINE_CODE_RE = re.compile(r"`[^`\n]{0,500}`")
 LOC_TAG_RE = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>", re.IGNORECASE)
+_BLOCKED_V4 = (
+    ipaddress.ip_network("0.0.0.0/8"),
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("100.64.0.0/10"),
+    ipaddress.ip_network("127.0.0.0/8"),
+    ipaddress.ip_network("169.254.0.0/16"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.0.0.0/24"),
+    ipaddress.ip_network("192.0.2.0/24"),
+    ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("198.18.0.0/15"),
+    ipaddress.ip_network("224.0.0.0/4"),
+    ipaddress.ip_network("240.0.0.0/4"),
+)
+_BLOCKED_V6 = (
+    ipaddress.ip_network("::/128"),
+    ipaddress.ip_network("::1/128"),
+    ipaddress.ip_network("fc00::/7"),
+    ipaddress.ip_network("fe80::/10"),
+    ipaddress.ip_network("ff00::/8"),
+    ipaddress.ip_network("64:ff9b::/96"),
+    ipaddress.ip_network("2001:db8::/32"),
+    ipaddress.ip_network("2002::/16"),
+)
 
 
 def normalize_target_url(raw: str) -> tuple[str, str, str]:
@@ -70,8 +102,303 @@ def looks_like_html(body: str, content_type: str = "") -> bool:
     ctype = (content_type or "").lower()
     if "text/html" in ctype or "application/xhtml" in ctype:
         return True
-    head = body.lstrip("\ufeff \t\r\n")[:512]
-    return bool(HTML_SNIFF_RE.match(head))
+    head = (body or "").lstrip("\ufeff")[:4096].lstrip()
+    for _ in range(16):
+        if not head.startswith("<!--"):
+            break
+        end = head.find("-->", 4)
+        if end < 0:
+            break
+        head = head[end + 3 :].lstrip()
+    return bool(HTML_SNIFF_RE.match(head[:512]))
+
+
+def _strip_markdown_code(text: str) -> str:
+    return INLINE_CODE_RE.sub(" ", FENCED_CODE_RE.sub(" ", text))
+
+
+def _is_blocked_ip(addr: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    if isinstance(addr, ipaddress.IPv6Address):
+        if addr.ipv4_mapped is not None:
+            return _is_blocked_ip(addr.ipv4_mapped)
+        if addr.sixtofour is not None:
+            return _is_blocked_ip(addr.sixtofour)
+        if any(addr in net for net in _BLOCKED_V6):
+            return True
+    elif any(addr in net for net in _BLOCKED_V4):
+        return True
+    return bool(addr.is_private or addr.is_reserved or addr.is_loopback or addr.is_link_local or addr.is_unspecified or addr.is_multicast)
+
+
+def _resolve_public_ip(host: str, port: int) -> str | None:
+    """Resolve `host` and return first IP only if ALL A/AAAA records are public."""
+    clean = host[1:-1] if host.startswith("[") and host.endswith("]") else host
+    try:
+        lit = ipaddress.ip_address(clean)
+        return None if _is_blocked_ip(lit) else str(lit)
+    except ValueError:
+        pass
+    try:
+        infos = socket.getaddrinfo(clean, port, type=socket.SOCK_STREAM)
+    except OSError:
+        return None
+    ips: list[str] = []
+    for _fam, _typ, _pro, _can, sockaddr in infos:
+        ip_s = str(sockaddr[0])
+        try:
+            addr = ipaddress.ip_address(ip_s)
+        except ValueError:
+            return None
+        if _is_blocked_ip(addr):
+            return None
+        if ip_s not in ips:
+            ips.append(ip_s)
+    return ips[0] if ips else None
+
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    def __init__(self, pinned_ip: str, host: str, port: int, timeout: float, context: ssl.SSLContext) -> None:
+        super().__init__(host, port, timeout=timeout, context=context)
+        self._pinned_ip = pinned_ip
+
+    def connect(self) -> None:
+        sock = socket.create_connection((self._pinned_ip, self.port), self.timeout, self.source_address)
+        self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+
+
+class _PinnedHTTPConnection(http.client.HTTPConnection):
+    def __init__(self, pinned_ip: str, host: str, port: int, timeout: float) -> None:
+        super().__init__(host, port, timeout=timeout)
+        self._pinned_ip = pinned_ip
+
+    def connect(self) -> None:
+        self.sock = socket.create_connection((self._pinned_ip, self.port), self.timeout, self.source_address)
+
+
+def _single_pinned_hop(url: str, method: str, timeout_s: float) -> tuple[int, str]:
+    """Perform one IP-pinned HTTP(S) hop (ports 80/443 only, no userinfo, capped read)."""
+    parsed = urllib.parse.urlsplit(url)
+    scheme = (parsed.scheme or "").lower()
+    if scheme not in ("http", "https") or not parsed.hostname:
+        return 0, ""
+    if parsed.username or parsed.password or "@" in (parsed.netloc or ""):
+        return 0, ""
+    try:
+        port = parsed.port if parsed.port is not None else (443 if scheme == "https" else 80)
+    except ValueError:
+        return 0, ""
+    if port not in (80, 443):
+        return 0, ""
+    pinned_ip = _resolve_public_ip(parsed.hostname, port)
+    if not pinned_ip:
+        return 0, ""
+    target = parsed.path or "/"
+    if parsed.query:
+        target = f"{target}?{parsed.query}"
+    conn: http.client.HTTPConnection
+    if scheme == "https":
+        ctx = ssl.create_default_context()
+        conn = _PinnedHTTPSConnection(pinned_ip, parsed.hostname, port, timeout_s, ctx)
+    else:
+        conn = _PinnedHTTPConnection(pinned_ip, parsed.hostname, port, timeout_s)
+    try:
+        conn.request(method, target, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
+        resp = conn.getresponse()
+        st = int(resp.status)
+        loc = str(resp.getheader("Location") or "").strip()
+        if method == "GET" and st not in (301, 302, 303, 307, 308):
+            resp.read(16384)
+        return st, loc
+    except (OSError, http.client.HTTPException, ValueError):
+        return -2, ""
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
+def probe_link_status(
+    url: str,
+    *,
+    deadline: float,
+    per_req_timeout: float = 3.0,
+    max_redirects: int = 5,
+) -> int:
+    """Safely probe a `/llms.txt` link (SSRF-pinned, http/https & 80/443 only, per-hop deadline).
+
+    Returns HTTP status code, `-1` when total deadline is exhausted (caller should break),
+    `-2` on transient network timeout/error (skip without false dead-link alert),
+    or `0` when blocked by scheme/port/private-IP/loop checks.
+    """
+    cur = url
+    method = "HEAD"
+    seen: set[str] = set()
+    for _ in range(max_redirects + 2):
+        rem = deadline - time.monotonic()
+        if rem <= 0.05:
+            return -1
+        if cur in seen:
+            return 0
+        st, loc = _single_pinned_hop(cur, method, min(per_req_timeout, rem))
+        if st in (0, -2):
+            return st
+        if method == "HEAD" and st in (405, 501):
+            method = "GET"
+            continue
+        if st in (301, 302, 303, 307, 308) and loc and len(loc) <= 2048 and len(seen) < max_redirects:
+            seen.add(cur)
+            cur = urllib.parse.urljoin(cur, loc)
+            if st in (301, 302, 303):
+                method = "GET"
+            continue
+        return st
+    return 0
+
+
+def audit_llms_txt_spec(
+    raw_text: str | None,
+    *,
+    origin: str = "",
+    content_type: str = "",
+    probe_links: bool = False,
+    http_probe_fn: Callable[[str], int] | None = None,
+    max_probe_links: int = 15,
+) -> dict[str, Any]:
+    """Structural & link-drift auditor for `/llms.txt` (H1, relative, duplicate, dead links)."""
+    cleaned = (raw_text or "").lstrip("\ufeff")
+    stripped = cleaned.strip()
+    if not stripped:
+        return {
+            "spec_tier": "missing_or_empty",
+            "score": 0,
+            "has_h1_title": False,
+            "has_blockquote_summary": False,
+            "section_count": 0,
+            "link_count": 0,
+            "relative_link_count": 0,
+            "relative_links": [],
+            "duplicate_link_count": 0,
+            "probed_link_count": 0,
+            "dead_link_count": 0,
+            "drifted_links": [],
+            "issues": ["missing_or_empty"],
+        }
+    if looks_like_html(cleaned, content_type):
+        return {
+            "spec_tier": "html_soft_404",
+            "score": 0,
+            "has_h1_title": False,
+            "has_blockquote_summary": False,
+            "section_count": 0,
+            "link_count": 0,
+            "relative_link_count": 0,
+            "relative_links": [],
+            "duplicate_link_count": 0,
+            "probed_link_count": 0,
+            "dead_link_count": 0,
+            "drifted_links": [],
+            "issues": ["html_soft_404"],
+        }
+
+    non_empty_lines = [ln.strip() for ln in stripped.splitlines() if ln.strip()]
+    has_h1 = bool(non_empty_lines and non_empty_lines[0].startswith("# ") and len(non_empty_lines[0]) >= 4)
+    has_quote = any(ln.startswith("> ") and len(ln) >= 6 for ln in non_empty_lines[1:12])
+    section_count = sum(1 for ln in non_empty_lines if ln.startswith("## "))
+    links = MD_LINK_RE.findall(_strip_markdown_code(stripped))
+
+    relative_links: list[dict[str, str]] = []
+    relative_link_count = 0
+    seen_all_hrefs: set[str] = set()
+    duplicate_link_count = 0
+    for anchor, raw_href in links:
+        href = raw_href.strip()
+        href_low = href.lower()
+        if not href_low or href_low.startswith(("#", "mailto:", "tel:")):
+            continue
+        is_abs = href_low.startswith(("http://", "https://"))
+        if not is_abs:
+            relative_link_count += 1
+            if len(relative_links) < 10:
+                relative_links.append({"anchor": anchor[:80], "url": href[:200]})
+        norm_href = urllib.parse.urljoin(origin.rstrip("/") + "/", href) if (origin and not is_abs) else href
+        if norm_href in seen_all_hrefs:
+            duplicate_link_count += 1
+        else:
+            seen_all_hrefs.add(norm_href)
+
+    drifted_links: list[dict[str, Any]] = []
+    probed = 0
+    if probe_links and http_probe_fn is not None and links:
+        seen_probe_urls: set[str] = set()
+        for anchor, raw_href in links:
+            href = raw_href.strip()
+            href_low = href.lower()
+            if not href_low or href_low.startswith(("#", "mailto:", "tel:")):
+                continue
+            is_abs = href_low.startswith(("http://", "https://"))
+            full_href = urllib.parse.urljoin(origin.rstrip("/") + "/", href) if (origin and not is_abs) else href
+            probe_href = full_href.split("#", 1)[0]
+            if not probe_href.lower().startswith(("http://", "https://")) or probe_href in seen_probe_urls:
+                continue
+            seen_probe_urls.add(probe_href)
+            st = int(http_probe_fn(probe_href))
+            if st == -1:
+                break
+            if st < 0:
+                continue
+            probed += 1
+            if st in (404, 410) or st >= 500 or st == 0:
+                drifted_links.append({"anchor": anchor[:80], "url": probe_href, "http_status": st})
+            if probed >= max_probe_links:
+                break
+
+    score = 20
+    if has_h1:
+        score += 25
+    if has_quote:
+        score += 20
+    if section_count >= 1:
+        score += 15
+    if len(links) >= 3:
+        score += 20
+    elif len(links) >= 1:
+        score += 10
+    if relative_link_count:
+        score = max(10, score - 10)
+    if drifted_links:
+        score = max(10, score - 15 * len(drifted_links))
+
+    issues: list[str] = []
+    if not has_h1:
+        issues.append("missing_h1_title")
+    if relative_link_count > 0:
+        issues.append("relative_links")
+    if drifted_links:
+        issues.append("dead_links")
+    if duplicate_link_count > 0:
+        issues.append("duplicate_links")
+
+    spec_tier = (
+        "v2_compliant"
+        if (has_h1 and has_quote and section_count >= 1 and len(links) >= 3 and not drifted_links and relative_link_count == 0)
+        else "v1_minimal"
+    )
+    return {
+        "spec_tier": spec_tier,
+        "score": min(100, score),
+        "has_h1_title": has_h1,
+        "has_blockquote_summary": has_quote,
+        "section_count": section_count,
+        "link_count": len(links),
+        "relative_link_count": relative_link_count,
+        "relative_links": relative_links,
+        "duplicate_link_count": duplicate_link_count,
+        "probed_link_count": probed,
+        "dead_link_count": len(drifted_links),
+        "drifted_links": drifted_links,
+        "issues": issues,
+    }
 
 
 @dataclass
@@ -334,8 +661,25 @@ def compute_score(report: dict[str, Any]) -> tuple[int, str, list[str]]:
         score += max(0, 15 - 3 * len(blocked_search_bots))
         recs.append(f"Unblock key AI search crawlers in robots.txt: {', '.join(blocked_search_bots)}.")
 
-    if report["llms_txt"]["present"]:
+    llms = report["llms_txt"]
+    llms_kind = llms.get("status_kind") or ("ok" if llms.get("present") else "missing")
+    if llms_kind == "ok":
         score += 10
+    elif llms_kind == "format_issues":
+        score += 4
+        details = _llms_issue_summary(llms)
+        recs.append(f"Fix /llms.txt format/link issues at {report['origin']}/llms.txt: {details}.")
+    elif llms_kind == "blocked":
+        recs.append(
+            f"Access to {report['origin']}/llms.txt was denied/blocked by a firewall (HTTP {llms['http_status']}); "
+            "allow AI crawlers (this is a block, not a missing file)."
+        )
+    elif llms_kind == "html_fallback":
+        recs.append(f"{report['origin']}/llms.txt returned an HTML SPA soft-200 fallback; deploy a plain Markdown file.")
+    elif llms_kind == "too_short":
+        recs.append(f"{report['origin']}/llms.txt is empty or too short (under 20 characters); add a title, summary, and key docs links.")
+    elif llms_kind == "unreachable":
+        recs.append(f"Could not reach {report['origin']}/llms.txt; check DNS, TLS, and firewall reachability.")
     else:
         recs.append(f"Add {report['origin']}/llms.txt with canonical brand facts, pricing, and key docs URLs.")
 
@@ -351,6 +695,24 @@ def compute_score(report: dict[str, Any]) -> tuple[int, str, list[str]]:
 
     grade = "A" if score >= 90 else "B" if score >= 80 else "C" if score >= 65 else "D" if score >= 50 else "F"
     return score, grade, recs
+
+
+def _llms_issue_summary(llms: dict[str, Any]) -> str:
+    parts: list[str] = []
+    if llms.get("has_h1_title") is False:
+        parts.append("missing # H1 title")
+    rel_n = int(llms.get("relative_link_count") or 0)
+    if rel_n > 0:
+        rel_ex = ", ".join(r["url"] for r in (llms.get("relative_links") or [])[:3])
+        parts.append(f"{rel_n} relative link(s) ({rel_ex})")
+    dead_n = int(llms.get("dead_link_count") or 0)
+    if dead_n > 0:
+        dead_ex = ", ".join(
+            (f"blocked {d['url']}" if d["http_status"] == 0 else f"HTTP {d['http_status']} {d['url']}")
+            for d in (llms.get("drifted_links") or [])[:3]
+        )
+        parts.append(f"{dead_n} dead/blocked link(s) ({dead_ex})")
+    return "; ".join(parts) or ", ".join(llms.get("issues") or [])
 
 
 def audit_url(raw_url: str, timeout: float = 10.0) -> dict[str, Any]:
@@ -369,14 +731,61 @@ def audit_url(raw_url: str, timeout: float = 10.0) -> dict[str, Any]:
         for bot_name, label in TRACKED_BOTS
     ]
 
-    llms_present = llms_res.status == 200 and bool(llms_res.body.strip()) and not looks_like_html(
-        llms_res.body, llms_res.content_type
-    )
+    clean_llms = (llms_res.body or "").lstrip("\ufeff").strip()
+    llms_spec: dict[str, Any] = {
+        "spec_tier": "missing_or_empty",
+        "score": 0,
+        "has_h1_title": False,
+        "has_blockquote_summary": False,
+        "section_count": 0,
+        "link_count": 0,
+        "relative_link_count": 0,
+        "relative_links": [],
+        "duplicate_link_count": 0,
+        "probed_link_count": 0,
+        "dead_link_count": 0,
+        "drifted_links": [],
+        "issues": ["missing_or_empty"],
+    }
+    if llms_res.status is None:
+        llms_kind, llms_present, llms_valid = "unreachable", False, False
+    elif llms_res.status in (401, 403, 429):
+        llms_kind, llms_present, llms_valid = "blocked", False, False
+        llms_spec["issues"] = ["http_blocked"]
+    elif llms_res.status == 200 and looks_like_html(llms_res.body, llms_res.content_type):
+        llms_kind, llms_present, llms_valid = "html_fallback", False, False
+        llms_spec["spec_tier"] = "html_soft_404"
+        llms_spec["issues"] = ["html_soft_404"]
+    elif llms_res.status == 200 and clean_llms and len(clean_llms) >= 20:
+        probe_deadline = time.monotonic() + 6.0
+        llms_spec = audit_llms_txt_spec(
+            llms_res.body,
+            origin=origin,
+            content_type=llms_res.content_type,
+            probe_links=True,
+            http_probe_fn=lambda u: probe_link_status(u, deadline=probe_deadline, per_req_timeout=3.0),
+            max_probe_links=15,
+        )
+        has_blocking_issue = (
+            not llms_spec["has_h1_title"]
+            or llms_spec["relative_link_count"] > 0
+            or llms_spec["dead_link_count"] > 0
+        )
+        llms_kind = "format_issues" if has_blocking_issue else "ok"
+        llms_present = True
+        llms_valid = not has_blocking_issue
+    elif llms_res.status == 200 and len(clean_llms) < 20:
+        llms_kind, llms_present, llms_valid = "too_short", False, False
+        llms_spec["issues"] = ["too_short"]
+    else:
+        llms_kind, llms_present, llms_valid = "missing", False, False
 
     sitemap_url = declared_sitemaps[0] if declared_sitemaps else f"{origin}/sitemap.xml"
     sitemap_res = fetch_url(sitemap_url, timeout=timeout)
-    sitemap_is_xml = sitemap_res.status == 200 and (
-        "<urlset" in sitemap_res.body.lower() or "<sitemapindex" in sitemap_res.body.lower()
+    sitemap_is_xml = (
+        sitemap_res.status == 200
+        and not looks_like_html(sitemap_res.body, sitemap_res.content_type)
+        and ("<urlset" in sitemap_res.body.lower() or "<sitemapindex" in sitemap_res.body.lower())
     )
     sitemap_urls = len(LOC_TAG_RE.findall(sitemap_res.body)) if sitemap_is_xml else 0
 
@@ -410,8 +819,23 @@ def audit_url(raw_url: str, timeout: float = 10.0) -> dict[str, Any]:
         "llms_txt": {
             "url": f"{origin}/llms.txt",
             "http_status": llms_res.status,
+            "status_kind": llms_kind,
             "present": llms_present,
+            "valid": llms_valid,
             "bytes": len(llms_res.body.encode("utf-8")) if llms_present else 0,
+            "spec_tier": llms_spec["spec_tier"],
+            "spec_score": llms_spec["score"],
+            "has_h1_title": llms_spec["has_h1_title"],
+            "has_blockquote_summary": llms_spec["has_blockquote_summary"],
+            "section_count": llms_spec["section_count"],
+            "link_count": llms_spec["link_count"],
+            "relative_link_count": llms_spec["relative_link_count"],
+            "relative_links": llms_spec["relative_links"],
+            "duplicate_link_count": llms_spec["duplicate_link_count"],
+            "probed_link_count": llms_spec["probed_link_count"],
+            "dead_link_count": llms_spec["dead_link_count"],
+            "drifted_links": llms_spec["drifted_links"],
+            "issues": llms_spec["issues"],
         },
         "sitemap": {
             "url": sitemap_url,
@@ -444,7 +868,22 @@ def print_human_report(report: dict[str, Any]) -> None:
     print(f"           Canonical: {page['canonical_url'] or '(missing)'}")
     print(f"           JSON-LD  : {', '.join(page['jsonld_types']) if page['jsonld_types'] else '(none)'}")
     print(f"[robots]   {'OK' if robots['present'] else 'MISSING/HTML-FALLBACK'} ({robots['url']})")
-    print(f"[llms.txt] {'OK (' + str(llms['bytes']) + ' B)' if llms['present'] else 'MISSING'} ({llms['url']})")
+    llms_kind = llms.get("status_kind") or ("ok" if llms.get("present") else "missing")
+    if llms_kind == "ok":
+        llms_line = f"OK ({llms['bytes']} B, {llms.get('link_count', 0)} links, {llms.get('probed_link_count', 0)} probed)"
+    elif llms_kind == "format_issues":
+        llms_line = f"FORMAT-ISSUES ({_llms_issue_summary(llms)})"
+    elif llms_kind == "blocked":
+        llms_line = f"BLOCKED (HTTP {llms['http_status']} — firewall/access denied, not missing)"
+    elif llms_kind == "html_fallback":
+        llms_line = "HTML-FALLBACK (SPA soft-200 HTML)"
+    elif llms_kind == "too_short":
+        llms_line = "FORMAT-ISSUES (empty or too short, HTTP 200)"
+    elif llms_kind == "unreachable":
+        llms_line = "UNREACHABLE"
+    else:
+        llms_line = f"MISSING (HTTP {llms['http_status']})"
+    print(f"[llms.txt] {llms_line} ({llms['url']})")
     print(f"[sitemap]  {'OK (' + str(sitemap['url_count']) + ' URLs)' if sitemap['present'] else 'MISSING'} ({sitemap['url']})")
     print("-" * 60)
     print("AI & Search Crawler Access Matrix:")
@@ -498,6 +937,133 @@ def run_selftest() -> int:
     )
     assert extract_jsonld_types(parser.jsonld_raw) == ["FAQPage"]
     assert parser.h1_count == 1 and parser.canonical_url == "https://example.com/"
+
+    # 5. SPA HTML guard with Content-Type, BOM, and leading HTML comments
+    assert looks_like_html("\ufeff<!-- spa --><!-- v2 --> <!doctype html><html></html>", "text/plain")
+    assert looks_like_html("<!DOCTYPE   html><html></html>", "text/plain")
+    assert looks_like_html("# Fake heading", "text/html; charset=utf-8")
+    assert looks_like_html("plain", "application/xhtml+xml")
+    assert not looks_like_html("<html-doc>not html</html-doc>", "text/plain")
+    assert not looks_like_html("<!-- unclosed", "text/plain")
+
+    # 6. /llms.txt format & link audit (6 fault classes + compliant zero false positives)
+    plain = audit_llms_txt_spec("Plain text without H1 heading or markdown links.")
+    assert plain["has_h1_title"] is False and "missing_h1_title" in plain["issues"]
+
+    rel_dup = audit_llms_txt_spec(
+        "# Acme\n> Summary.\n\n## Docs\n"
+        "- ![Logo](/logo.png)\n- [Docs](/docs)\n- [Guide](guide.md)\n"
+        "- `[Ignored](/ignored-inline)`\n"
+        "```\n[IgnoredFence](/ignored-fence)\n```\n"
+        "- [Wiki](https://en.wikipedia.org/wiki/Foo_(bar))\n"
+        "- [Home](https://acme.example/)\n- [Home2](https://acme.example/)\n"
+        "- [Sec](#faq)\n- [Mail](MAILTO:hi@acme.example)\n- [Tel](TEL:+12345)\n",
+        origin="https://acme.example",
+    )
+    assert rel_dup["relative_link_count"] == 2
+    assert [r["url"] for r in rel_dup["relative_links"]] == ["/docs", "guide.md"]
+    assert rel_dup["duplicate_link_count"] == 1
+    assert "relative_links" in rel_dup["issues"] and "duplicate_links" in rel_dup["issues"]
+
+    # 8. probe_link_status SSRF, scheme, port, redirect & deadline protections
+    future_dl = time.monotonic() + 5.0
+    assert probe_link_status("http://127.0.0.1/secret", deadline=future_dl) == 0
+    assert probe_link_status("https://169.254.169.254/latest/meta-data/", deadline=future_dl) == 0
+    assert probe_link_status("https://[::ffff:127.0.0.1]/", deadline=future_dl) == 0
+    assert probe_link_status("ftp://example.com/a", deadline=future_dl) == 0
+    assert probe_link_status("https://example.com:8443/", deadline=future_dl) == 0
+    assert probe_link_status("https://user:pass@example.com/", deadline=future_dl) == 0
+    assert probe_link_status("https://example.com/", deadline=time.monotonic() - 1.0) == -1
+    orig_hop = globals()["_single_pinned_hop"]
+    try:
+        hop_calls: list[tuple[str, str]] = []
+        def _fake_hop(url: str, method: str, timeout_s: float) -> tuple[int, str]:
+            del timeout_s
+            hop_calls.append((method, url))
+            if url == "https://a.test/405":
+                return (405, "") if method == "HEAD" else (200, "")
+            if url == "https://a.test/redir-ftp":
+                return 302, "ftp://evil.test/x"
+            if url == "https://a.test/redir-meta":
+                return 302, "http://169.254.169.254/latest/"
+            if url.startswith("ftp://") or "169.254.169.254" in url:
+                return 0, ""
+            return -2, ""
+        globals()["_single_pinned_hop"] = _fake_hop
+        assert probe_link_status("https://a.test/405", deadline=time.monotonic() + 5.0) == 200
+        assert ("HEAD", "https://a.test/405") in hop_calls and ("GET", "https://a.test/405") in hop_calls
+        assert probe_link_status("https://a.test/redir-ftp", deadline=time.monotonic() + 5.0) == 0
+        assert probe_link_status("https://a.test/redir-meta", deadline=time.monotonic() + 5.0) == 0
+        assert probe_link_status("https://a.test/slow", deadline=time.monotonic() + 5.0) == -2
+    finally:
+        globals()["_single_pinned_hop"] = orig_hop
+
+    dead_map = {
+        "https://acme.example/ok": 200,
+        "https://acme.example/dead": 404,
+        "https://acme.example/gone": 410,
+        "https://acme.example/boom": 502,
+        "https://acme.example/slow": -2,
+    }
+    dead_spec = audit_llms_txt_spec(
+        "# Acme\n> Summary.\n\n## Docs\n"
+        "- [OK](https://acme.example/ok)\n"
+        "- [OK Frag](https://acme.example/ok#part)\n"
+        "- [Dead](https://acme.example/dead)\n"
+        "- [Gone](https://acme.example/gone)\n"
+        "- [Boom](https://acme.example/boom)\n"
+        "- [Slow](https://acme.example/slow)\n",
+        probe_links=True,
+        http_probe_fn=lambda u: dead_map.get(u, -1),
+        max_probe_links=15,
+    )
+    assert dead_spec["dead_link_count"] == 3
+    assert dead_spec["probed_link_count"] == 4
+    assert "dead_links" in dead_spec["issues"]
+
+    good_spec = audit_llms_txt_spec(
+        "# Acme\n> Official documentation index.\n\n## Docs\n"
+        "- [Overview](https://acme.example/overview)\n"
+        "- [API](https://acme.example/api)\n"
+        "- [Pricing](https://acme.example/pricing)\n",
+        probe_links=True,
+        http_probe_fn=lambda _u: 200,
+        max_probe_links=15,
+    )
+    assert good_spec["spec_tier"] == "v2_compliant"
+    assert good_spec["issues"] == [] and good_spec["dead_link_count"] == 0 and good_spec["relative_link_count"] == 0
+
+    # 7. audit_url distinguishes HTTP 403 (blocked) vs 404 (missing) vs HTML-FALLBACK vs FORMAT-ISSUES
+    orig_fetch = globals()["fetch_url"]
+    try:
+        def _fake_fetch(url: str, timeout: float = 10.0) -> HttpFetchResult:
+            del timeout
+            if url.endswith("/robots.txt"):
+                return HttpFetchResult(url, 200, "text/plain", "User-agent: *\nAllow: /\n", url)
+            if url.endswith("/sitemap.xml"):
+                return HttpFetchResult(url, 200, "application/xml", "<urlset><url><loc>https://x.test/</loc></url></urlset>", url)
+            if url.endswith("/llms.txt"):
+                if "blocked." in url:
+                    return HttpFetchResult(url, 403, "text/plain", "Forbidden", url, error="HTTP 403")
+                if "missing." in url:
+                    return HttpFetchResult(url, 404, "text/plain", "Not Found", url, error="HTTP 404")
+                if "spa." in url:
+                    return HttpFetchResult(url, 200, "text/html", "<!doctype html><html></html>", url)
+                return HttpFetchResult(url, 200, "text/plain", "Plain text index without H1 heading at all.", url)
+            return HttpFetchResult(url, 200, "text/html", "<html><title>X</title><body>" + "word " * 120 + "</body></html>", url)
+
+        globals()["fetch_url"] = _fake_fetch
+        r_blk = audit_url("https://blocked.test")
+        assert r_blk["llms_txt"]["status_kind"] == "blocked"
+        assert any("denied/blocked" in rec for rec in r_blk["recommendations"])
+        r_mis = audit_url("https://missing.test")
+        assert r_mis["llms_txt"]["status_kind"] == "missing"
+        r_spa = audit_url("https://spa.test")
+        assert r_spa["llms_txt"]["status_kind"] == "html_fallback"
+        r_fmt = audit_url("https://fmt.test")
+        assert r_fmt["llms_txt"]["status_kind"] == "format_issues"
+    finally:
+        globals()["fetch_url"] = orig_fetch
 
     print("AI_CRAWLER_CHECK_SELFTEST=PASS")
     return 0

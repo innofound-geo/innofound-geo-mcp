@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "innofound-geo"
-version = "0.1.1"
+version = "0.1.2"
 description = "Zero-dependency GEO & AI search visibility CLI (robots.txt + llms.txt SPA guard, offline SHA-256 evidence verifier, 32-tool MCP quickstart) for 21 Global & China AI engines (ChatGPT, Perplexity, Google AI Overviews, Google AI Mode, Gemini, Claude, DeepSeek, Doubao App)."
 readme = "README.md"
 license = "MIT"
