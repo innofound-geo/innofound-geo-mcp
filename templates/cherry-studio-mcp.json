@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "innofound-geo-public": {
+      "type": "streamableHttp",
+      "url": "https://www.innofound.com/api/mcp-public"
+    }
+  }
+}

@@ -1,0 +1,271 @@
+{
+  "name": "InnoFound GEO — 21 引擎可见度 & 差距域定时监测同步飞书 (Pro+/Agency MCP)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "node-manual-trigger",
+      "name": "手动测试触发",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        180,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "node-daily-trigger",
+      "name": "每日 09:00 定时拉取",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-pid",
+              "name": "project_id",
+              "value": "prj_REPLACE_WITH_YOUR_PROJECT_ID",
+              "type": "string"
+            },
+            {
+              "id": "cfg-key",
+              "name": "innofound_agent_key",
+              "value": "ig_agent_REPLACE_WITH_YOUR_AGENT_KEY",
+              "type": "string"
+            },
+            {
+              "id": "cfg-days",
+              "name": "window_days",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "cfg-threshold",
+              "name": "alert_mention_rate_pct",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "cfg-webhook",
+              "name": "feishu_webhook_url",
+              "value": "https://open.feishu.cn/open-apis/bot/v2/hook/REPLACE_WITH_YOUR_FEISHU_WEBHOOK",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-config",
+      "name": "1. 配置项目 ID、Agent Key 与飞书 Webhook",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.innofound.com/api/mcp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Agent-Key",
+              "value": "={{ $json.innofound_agent_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"id\": 101,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"project_overview\",\n    \"arguments\": {\n      \"project_id\": \"{{ $json.project_id }}\",\n      \"days\": {{ $json.window_days }}\n    }\n  }\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "node-overview",
+      "name": "2. 拉取 21 引擎可见度总览 (project_overview)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.innofound.com/api/mcp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Agent-Key",
+              "value": "={{ $('1. 配置项目 ID、Agent Key 与飞书 Webhook').first().json.innofound_agent_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"id\": 102,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"project_top_gaps\",\n    \"arguments\": {\n      \"project_id\": \"{{ $('1. 配置项目 ID、Agent Key 与飞书 Webhook').first().json.project_id }}\",\n      \"days\": {{ $('1. 配置项目 ID、Agent Key 与飞书 Webhook').first().json.window_days }},\n      \"limit\": 5\n    }\n  }\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "node-gaps",
+      "name": "3. 拉取 Top 5 盲区题与差距域名 (project_top_gaps)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        940,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('1. 配置项目 ID、Agent Key 与飞书 Webhook').first().json;\nconst ovRaw = $('2. 拉取 21 引擎可见度总览 (project_overview)').first().json;\nconst gapRaw = $input.first().json;\n\nfunction unwrap(raw) {\n  if (raw?.result?.structuredContent) return raw.result.structuredContent;\n  const txt = raw?.result?.content?.[0]?.text || '{}';\n  try { return JSON.parse(txt); } catch { return {}; }\n}\n\nconst ov = unwrap(ovRaw);\nconst gaps = unwrap(gapRaw);\nconst ovData = ov.data || ov;\nconst gapData = gaps.data || gaps;\n\nconst kpi = ovData.kpi || ovData.summary || ovData;\nconst mentionRate = Number(kpi.mention_rate ?? kpi.non_brand_mention_rate ?? 0);\nconst mentionPct = mentionRate <= 1 ? +(mentionRate * 100).toFixed(1) : +mentionRate.toFixed(1);\nconst sovRaw = Number(kpi.sov ?? kpi.share_of_voice ?? 0);\nconst sovPct = sovRaw <= 1 ? +(sovRaw * 100).toFixed(1) : +sovRaw.toFixed(1);\nconst sampleN = kpi.sample_size ?? kpi.n ?? ovData.sample_size ?? 0;\n\nconst gapQuestions = (gapData.questions || gapData.top_gap_questions || gapData.items || []).slice(0, 5);\nconst gapDomains = (gapData.domains || gapData.competitor_gap_domains || []).slice(0, 5);\n\nconst isBelowThreshold = mentionPct < Number(cfg.alert_mention_rate_pct || 30);\nconst headerColor = isBelowThreshold ? 'red' : 'blue';\n\nconst lines = [\n  `**项目 ID**：${cfg.project_id}（近 ${cfg.window_days} 天）`,\n  `**非品牌提及率**：${mentionPct}% ${isBelowThreshold ? '⚠️ 低于告警阈值 ' + cfg.alert_mention_rate_pct + '%' : '✅'}`,\n  `**声量份额 (SOV)**：${sovPct}% ｜ **样本量 n**：${sampleN}`,\n  '',\n  '**Top 盲区问题**：',\n  ...(gapQuestions.length\n    ? gapQuestions.map((q, idx) => `${idx + 1}. ${q.question || q.text || q.prompt || JSON.stringify(q)}`)\n    : ['- 暂无盲区问题数据']),\n  '',\n  '**Top 竞品引用差距域**：',\n  ...(gapDomains.length\n    ? gapDomains.map((d, idx) => `${idx + 1}. ${d.domain || d.host || d}`)\n    : ['- 暂无差距域名数据']),\n  '',\n  '进入白盒证据台账：https://www.innofound.com'\n];\n\nreturn [{\n  json: {\n    feishu_webhook_url: cfg.feishu_webhook_url,\n    bitable_row: {\n      日期: new Date().toISOString().slice(0, 10),\n      项目ID: cfg.project_id,\n      窗口天数: cfg.window_days,\n      品牌提及率Pct: mentionPct,\n      声量份额Pct: sovPct,\n      样本量n: sampleN,\n      首要盲区题: gapQuestions[0]?.question || gapQuestions[0]?.text || '',\n      首要差距域名: gapDomains[0]?.domain || gapDomains[0]?.host || ''\n    },\n    feishu_card: {\n      msg_type: 'interactive',\n      card: {\n        header: {\n          title: {\n            tag: 'plain_text',\n            content: `InnoFound GEO 日报｜提及率 ${mentionPct}% · SOV ${sovPct}% (n=${sampleN})`\n          },\n          template: headerColor\n        },\n        elements: [\n          {\n            tag: 'markdown',\n            content: lines.join('\\n')\n          }\n        ]\n      }\n    }\n  }\n}];"
+      },
+      "id": "node-format",
+      "name": "4. 整理飞书多维表格行数据与群卡片",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.feishu_webhook_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.feishu_card) }}",
+        "options": {}
+      },
+      "id": "node-feishu-send",
+      "name": "5. 推送飞书告警卡片（可并联多维表格写入节点）",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1460,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "手动测试触发": {
+      "main": [
+        [
+          {
+            "node": "1. 配置项目 ID、Agent Key 与飞书 Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "每日 09:00 定时拉取": {
+      "main": [
+        [
+          {
+            "node": "1. 配置项目 ID、Agent Key 与飞书 Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. 配置项目 ID、Agent Key 与飞书 Webhook": {
+      "main": [
+        [
+          {
+            "node": "2. 拉取 21 引擎可见度总览 (project_overview)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. 拉取 21 引擎可见度总览 (project_overview)": {
+      "main": [
+        [
+          {
+            "node": "3. 拉取 Top 5 盲区题与差距域名 (project_top_gaps)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. 拉取 Top 5 盲区题与差距域名 (project_top_gaps)": {
+      "main": [
+        [
+          {
+            "node": "4. 整理飞书多维表格行数据与群卡片",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. 整理飞书多维表格行数据与群卡片": {
+      "main": [
+        [
+          {
+            "node": "5. 推送飞书告警卡片（可并联多维表格写入节点）",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

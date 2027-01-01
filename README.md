@@ -1,5 +1,7 @@
 # InnoFound GEO (`innofound-geo`) — Free Local GEO CLI & 32-Tool Remote MCP Server
 
+**English** · [简体中文](./README.zh-CN.md) · [OpenClaw / SkillHub `SKILL.md`](./skills/innofound-geo/SKILL.md) · [n8n / Feishu / Cherry Studio / Coze / Dify Templates](./templates/dify-coze-yuanqi-setup.md)
+
 [![PyPI](https://img.shields.io/pypi/v/innofound-geo?color=3776ab)](https://pypi.org/project/innofound-geo/)
 [![Website](https://img.shields.io/badge/Website-innofound.com-2563eb)](https://www.innofound.com)
 [![MCP Docs](https://img.shields.io/badge/Docs-%2Fdocs%2Fmcp-0ea5e9)](https://www.innofound.com/docs/mcp)

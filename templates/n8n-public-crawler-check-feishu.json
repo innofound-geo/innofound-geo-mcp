@@ -1,0 +1,210 @@
+{
+  "name": "InnoFound GEO — 免费 AI 爬虫与 /llms.txt 巡检推送飞书 (¥0 免 Key)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "node-manual-trigger",
+      "name": "手动测试触发",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        200,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "node-schedule-trigger",
+      "name": "每周一 09:00 自动巡检",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-url",
+              "name": "target_url",
+              "value": "https://www.innofound.com",
+              "type": "string"
+            },
+            {
+              "id": "cfg-brand",
+              "name": "brand_name",
+              "value": "InnoFound GEO",
+              "type": "string"
+            },
+            {
+              "id": "cfg-webhook",
+              "name": "feishu_webhook_url",
+              "value": "https://open.feishu.cn/open-apis/bot/v2/hook/REPLACE_WITH_YOUR_FEISHU_WEBHOOK",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-config",
+      "name": "1. 配置官网网址与飞书 Webhook",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.innofound.com/api/mcp-public",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"ai_crawler_check\",\n    \"arguments\": {\n      \"url\": \"{{ $json.target_url }}\",\n      \"brand\": \"{{ $json.brand_name }}\"\n    }\n  }\n}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "id": "node-mcp-public",
+      "name": "2. 调用 InnoFound 公开 MCP (免 Key)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('1. 配置官网网址与飞书 Webhook').first().json;\nconst raw = $input.first().json;\n\nlet audit = raw?.result?.structuredContent;\nif (!audit) {\n  const txt = raw?.result?.content?.[0]?.text || '{}';\n  audit = JSON.parse(txt);\n}\n\nconst summary = audit.summary || {};\nconst passCount = summary.pass ?? 0;\nconst failCount = summary.fail ?? 0;\nconst total = passCount + failCount + (summary.unknown ?? 0) + (summary.pending ?? 0);\nconst blockedBots = (audit.bots || []).filter(b => b.allowed === false).map(b => b.token);\nconst failedItems = (audit.items || []).filter(i => i.status === 'fail').map(i => `- ${i.label_zh || i.label_en || i.key}: ${i.detail_zh || i.detail_en || ''}`);\nconst llms = audit.llms_txt_spec_audit || {};\n\nconst headerColor = failCount === 0 && blockedBots.length === 0 ? 'green' : (failCount >= 3 || blockedBots.length > 0 ? 'red' : 'orange');\n\nconst lines = [\n  `**检测域名**：${audit.url || cfg.target_url}`,\n  `**品牌实体**：${cfg.brand_name}`,\n  `**10 项综合得分**：${passCount} / ${total || 10} 通过（失败 ${failCount} 项）`,\n  `**AI 爬虫拦截**：${blockedBots.length ? blockedBots.join(', ') : '全部 8 款主流 AI 爬虫均已放行 ✅'}`,\n  `**/llms.txt 体检**：${llms.spec_tier || llms.status || '未检测到'}（链接 ${llms.link_count ?? 0} 条，死链 ${llms.dead_link_count ?? 0} 条）`\n];\n\nif (failedItems.length > 0) {\n  lines.push('', '**需优先修复项**：', ...failedItems);\n}\n\nlines.push('', `在线查看完整修复代码：https://www.innofound.com/tools/ai-crawler-check`);\n\nreturn [{\n  json: {\n    feishu_webhook_url: cfg.feishu_webhook_url,\n    pass_count: passCount,\n    fail_count: failCount,\n    blocked_bots: blockedBots,\n    llms_status: llms.spec_tier || llms.status || 'missing',\n    checked_at: audit.checked_at || new Date().toISOString(),\n    feishu_card: {\n      msg_type: 'interactive',\n      card: {\n        header: {\n          title: {\n            tag: 'plain_text',\n            content: `GEO AI 爬虫巡检日报｜${cfg.brand_name} (${passCount}/${total || 10})`\n          },\n          template: headerColor\n        },\n        elements: [\n          {\n            tag: 'markdown',\n            content: lines.join('\\n')\n          }\n        ]\n      }\n    }\n  }\n}];"
+      },
+      "id": "node-parse-card",
+      "name": "3. 解析结果并生成飞书告警卡片",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.feishu_webhook_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.feishu_card) }}",
+        "options": {}
+      },
+      "id": "node-feishu-send",
+      "name": "4. 推送至飞书群机器人",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1220,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "手动测试触发": {
+      "main": [
+        [
+          {
+            "node": "1. 配置官网网址与飞书 Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "每周一 09:00 自动巡检": {
+      "main": [
+        [
+          {
+            "node": "1. 配置官网网址与飞书 Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. 配置官网网址与飞书 Webhook": {
+      "main": [
+        [
+          {
+            "node": "2. 调用 InnoFound 公开 MCP (免 Key)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. 调用 InnoFound 公开 MCP (免 Key)": {
+      "main": [
+        [
+          {
+            "node": "3. 解析结果并生成飞书告警卡片",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. 解析结果并生成飞书告警卡片": {
+      "main": [
+        [
+          {
+            "node": "4. 推送至飞书群机器人",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
