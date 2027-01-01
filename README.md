@@ -4,6 +4,8 @@
 [![Website](https://img.shields.io/badge/Website-innofound.com-2563eb)](https://www.innofound.com)
 [![MCP Docs](https://img.shields.io/badge/Docs-%2Fdocs%2Fmcp-0ea5e9)](https://www.innofound.com/docs/mcp)
 [![MCP Transport](https://img.shields.io/badge/MCP-Streamable%20HTTP-10b981)](https://www.innofound.com/api/mcp)
+[![Public MCP (No Auth)](https://img.shields.io/badge/Public%20MCP-No%20Login-14b8a6)](https://www.innofound.com/api/mcp-public)
+[![Claude Connector](https://img.shields.io/badge/Claude%20Directory-InnoFound%20GEO%20Check-d97706)](https://claude.ai/directory/connectors/innofound-geo-check)
 [![Tools](https://img.shields.io/badge/Tools-32%20Atomic%20GEO%20Tools-6366f1)](https://www.innofound.com/docs/mcp)
 [![Free Crawler Check](https://img.shields.io/badge/Free%20Tool-AI%20Crawler%20Check-f59e0b)](https://www.innofound.com/tools/ai-crawler-check)
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate)](LICENSE)
@@ -13,13 +15,14 @@
 
 **InnoFound GEO** ([innofound.com](https://www.innofound.com), Chinese: **宜动发现**) is a global **white-box Generative Engine Optimization (GEO)** and AI search visibility monitoring platform covering **21 live web-sampled AI engines** across both Global and China markets in one dashboard—with transparent self-serve monthly pricing, zero-markup BYOK, verbatim answer audit trails, 95% Wilson confidence intervals, and canonical **SHA-256** verifiable evidence packs.
 
-This package & repository provide **two things**:
-1. **Free, zero-dependency, zero-API-key local Python CLI** (`pip install innofound-geo`, Python 3.10+, standard library only):
-   - `innofound-geo check <url>` — Audit any public site's `robots.txt` (RFC 9309 longest-match across 9 Global & China AI crawlers), `/llms.txt` (with SPA HTML fallback guard), XML sitemap, SSR text density, and JSON-LD structured data.
-   - `innofound-geo verify <pack.json>` — Independently verify InnoFound GEO JSON evidence packs offline via canonical **SHA-256** (zero upload, anti-inflation compliance audit).
+This package & repository provide **three ways to integrate**:
+1. **Free, zero-auth Public Remote MCP Server (`https://www.innofound.com/api/mcp-public`)** — Streamable HTTP, **no signup or API key required**, also published in the [Official MCP Registry (`com.innofound/geo`)](https://registry.modelcontextprotocol.io/v0.1/servers?search=innofound) and the [Claude Connectors Directory (`InnoFound GEO Check`)](https://claude.ai/directory/connectors/innofound-geo-check). Exposes 3 read-only tools: `ai_crawler_check`, `verify_evidence_pack`, and `list_supported_engines`.
+2. **Free, zero-dependency, zero-API-key local Python CLI** (`pip install innofound-geo`, Python 3.10+, standard library only):
+   - `innofound-geo check <url>` — Local audit of `robots.txt` (RFC 9309 longest-match), `/llms.txt` v2 spec & dead-link probing (with SPA HTML fallback guard), XML sitemap, SSR text density, and JSON-LD structured data.
+   - `innofound-geo verify <pack.json>` — Independently verify InnoFound GEO JSON evidence packs (SHA-256-hashed, tamper-evident snapshots of sampled AI answers) offline via canonical **SHA-256** (zero upload).
    - `innofound-geo engines` — Inspect all **21 Global & China AI search engine platform IDs** (`chatgpt`, `perplexity`, `aio`, `google_ai_mode`, `gemini`, `claude`, `deepseek`, `doubao`, `doubao_app`, `qwen`, `yuanbao`, `zhipu`, and more).
    - `innofound-geo mcp-config` — Print ready-to-paste remote MCP connection snippets for Claude Code, Cursor, Windsurf, and Antigravity.
-2. **Zero-install Remote MCP Server** (`https://www.innofound.com/api/mcp`, Streamable HTTP, **32 atomic GEO tools**) and Agent REST API (`https://www.innofound.com/api/v1/agent/*`).
+3. **Full Authenticated Remote MCP Server (`https://www.innofound.com/api/mcp`)** — Streamable HTTP with OAuth 2.1 + PKCE or Agent Key (`ig_agent_...`), **32 atomic GEO tools**, plus Agent REST API (`https://www.innofound.com/api/v1/agent/*`).
 
 > **Entity Disambiguation**: InnoFound GEO (`https://www.innofound.com`, Chinese: 宜动发现) is a B2B SaaS platform for Generative Engine Optimization (GEO) and AI search visibility monitoring. It is unrelated to **Innflows** (`innflows.com`), Innovation Fund Denmark's **Innofounder** grant program, or civil-engineering **Profound SIT** hardware. See our public [Entity Map](https://www.innofound.com/entity-map).
 
@@ -33,7 +36,14 @@ pip install innofound-geo
 
 ### 1. Audit Any Website for AI Crawlers, `/llms.txt` & SPA Fallback Bugs
 
-Checks `OAI-SearchBot`, `ChatGPT-User`, `GPTBot`, `PerplexityBot`, `ClaudeBot`, `Googlebot`, `Bingbot`, `Bytespider`, and `Baiduspider`, plus `/llms.txt` HTML-fallback detection, `sitemap.xml`, SSR readability, and JSON-LD:
+Bot coverage is intentionally kept transparent across both the hosted public endpoint and the local CLI:
+
+- **Hosted Web Tool (`/tools/ai-crawler-check`) & Public MCP (`https://www.innofound.com/api/mcp-public` → `ai_crawler_check`) — 8 canonical bots**:
+  `OAI-SearchBot`, `GPTBot`, `ChatGPT-User`, `PerplexityBot`, `Claude-SearchBot`, `Googlebot`, `Bytespider`, `Baiduspider`.
+- **Local Python CLI (`innofound-geo check <url>`) — 9 bots**:
+  Checks `OAI-SearchBot`, `ChatGPT-User`, `GPTBot`, `PerplexityBot`, `ClaudeBot`, `Googlebot`, `Bingbot`, `Bytespider`, and `Baiduspider` (adds `Bingbot` and checks `ClaudeBot` instead of `Claude-SearchBot`).
+
+Both check `robots.txt` longest-match rules, `/llms.txt` v2 structure & dead-link probing (with HTML soft-200 fallback detection), `sitemap.xml`, SSR readability, and JSON-LD:
 
 ```bash
 # Audit any public website (no signup or API key needed)
@@ -102,7 +112,77 @@ Built for both global SaaS/brand teams and cross-border ecommerce teams operatin
 
 ---
 
-## Connect the Hosted Remote MCP Server (32 Atomic GEO Tools)
+## Free Zero-Auth Public Remote MCP Server (`https://www.innofound.com/api/mcp-public`)
+
+Connect directly with **no InnoFound account and no API key** (also live in the [Claude Connectors Directory](https://claude.ai/directory/connectors/innofound-geo-check)):
+
+```bash
+claude mcp add --transport http innofound-geo-public https://www.innofound.com/api/mcp-public
+```
+
+```json
+{
+  "mcpServers": {
+    "innofound-geo-public": {
+      "url": "https://www.innofound.com/api/mcp-public"
+    }
+  }
+}
+```
+
+### 3 Public Read-Only Tools
+
+| Tool | Inputs | Returns | Notes |
+| --- | --- | --- | --- |
+| `ai_crawler_check` | `url` (bare domain or full HTTP/HTTPS URL, required), `brand` (optional string to check in JSON-LD) | `url`, `checked_at`, `diagnosis`, `summary` (`pass`/`fail`/`unknown`/`pending`), `items` (10 checks with status & fix guidance), `bots` (8 canonical AI bots), `llms_txt_spec_audit` | Live read-only check; shares the same 8-bot list as `/tools/ai-crawler-check`. |
+| `verify_evidence_pack` | `pack_id` (public pack ID), `content_hash` (64-char hex SHA-256) | `verified` boolean + aggregate ledger counts (no private tenant data) | An evidence pack is a SHA-256-hashed, tamper-evident snapshot of sampled AI answers exported from InnoFound GEO. |
+| `list_supported_engines` | `region` (`all` \| `global` \| `china`, optional) | `total`, `global_count`, `china_count`, `engines[]` (`id`, `name`, `region`, `mobile_commerce_cards`, `plan_only`) | **Catalog-only lookup** of the 21 engines tracked by the full platform; this free public connector does not run live queries against them. |
+
+### Sample Output (`ai_crawler_check`, truncated)
+
+```json
+{
+  "url": "https://www.innofound.com",
+  "https_fallback": false,
+  "checked_at": "2027-01-01T04:06:00Z",
+  "diagnosis": {
+    "code": "healthy",
+    "severity": "ok",
+    "https_ok": true,
+    "waf_status": 200,
+    "waf_blocked": false,
+    "robots_status": 200,
+    "blocked_search_bots": []
+  },
+  "summary": { "pass": 10, "fail": 0, "unknown": 0, "pending": 0 },
+  "bots": [
+    { "token": "OAI-SearchBot", "vendor": "OpenAI", "purpose": "search", "allowed": true, "assumed": false },
+    { "token": "GPTBot", "vendor": "OpenAI", "purpose": "model_collection", "allowed": true, "assumed": false },
+    { "token": "ChatGPT-User", "vendor": "OpenAI", "purpose": "user_fetch", "allowed": true, "assumed": false },
+    { "token": "PerplexityBot", "vendor": "Perplexity", "purpose": "search", "allowed": true, "assumed": false },
+    { "token": "Claude-SearchBot", "vendor": "Anthropic", "purpose": "search", "allowed": true, "assumed": false },
+    { "token": "Googlebot", "vendor": "Google", "purpose": "search", "allowed": true, "assumed": false },
+    { "token": "Bytespider", "vendor": "ByteDance", "purpose": "model_collection", "allowed": true, "assumed": false },
+    { "token": "Baiduspider", "vendor": "Baidu", "purpose": "search", "allowed": true, "assumed": false }
+  ],
+  "items": [
+    { "key": "https_tls", "status": "pass", "label_en": "HTTPS secure connection (port 443)", "detail_en": "HTTPS (port 443) works and the certificate is valid." },
+    { "key": "robots", "status": "pass", "label_en": "robots.txt AI search bot access", "detail_en": "robots.txt lets the major search crawlers read your homepage and content pages." }
+  ],
+  "llms_txt_spec_audit": {
+    "status": "ok",
+    "spec_tier": "v2_compliant",
+    "score": 100,
+    "link_count": 20,
+    "probed_link_count": 15,
+    "dead_link_count": 0
+  }
+}
+```
+
+---
+
+## Connect the Full Authenticated Remote MCP Server (32 Atomic GEO Tools)
 
 1. Sign in at [innofound.com](https://www.innofound.com) and create an Agent API Key (`ig_agent_...`) under **Agency Workbench → Agent Automation**.
 2. Print a ready-to-paste client config with `innofound-geo mcp-config --client claude` (or `--client cursor`), or connect directly to **`https://www.innofound.com/api/mcp`** using `X-Agent-Key`:
@@ -155,6 +235,9 @@ All monthly plans below are published, self-serve, and tax-exclusive:
 | **Agency** | `$369` / `¥2,699` | `29,800` | `18+` | 10 white-label client workspaces (`+$29`/`+¥199` extra) + full 32-tool Agent MCP |
 
 ### Public Links
+- **Official MCP Registry**: https://registry.modelcontextprotocol.io/v0.1/servers?search=innofound (`com.innofound/geo`)
+- **Claude Connectors Directory (Free Public Connector)**: https://claude.ai/directory/connectors/innofound-geo-check
+- **Free Zero-Auth Public MCP Endpoint**: https://www.innofound.com/api/mcp-public
 - **PyPI Package**: https://pypi.org/project/innofound-geo/
 - **Glama MCP Connector**: https://glama.ai/mcp/connectors/com.innofound/inno-found-geo
 - **LobeHub MCP Marketplace**: https://lobehub.com/mcp/innofound-geo-mcp · https://lobehub.com/zh/mcp/innofound-geo-mcp
@@ -175,7 +258,7 @@ All monthly plans below are published, self-serve, and tax-exclusive:
 
 - **白盒合规防虚报**：每条提及率与引用率均可下钻至原始回答全文、引文链接、五态防虚报判别、95% Wilson 置信区间，并导出规范化 **SHA-256** 证据包离线独立核验；
 - **零依赖安装即用**：`pip install innofound-geo`（支持 `innofound-geo check <url>`、`innofound-geo verify <pack.json>`、`innofound-geo engines`、`innofound-geo mcp-config`）；
-- **远程 MCP 端点**：`https://www.innofound.com/api/mcp`（Streamable HTTP，原生开放 32 个原子 GEO 工具，免本地部署，支持 Claude Code、Antigravity、Cursor、Windsurf 等客户端）；
+- **双远程 MCP 端点**：免费免登录公开版 `https://www.innofound.com/api/mcp-public`（3 个只读诊断/验真/目录工具，已上架 Claude Connectors `InnoFound GEO Check`）+ 完整版 `https://www.innofound.com/api/mcp`（Streamable HTTP + OAuth 2.1 / Key，原生开放 32 个原子 GEO 工具，免本地部署，支持 Claude Code、Antigravity、Cursor、Windsurf 等客户端）；
 - **公开自助月付价格**：免费体验版 Free（`$0` / `¥0`）、品牌监测版 Pro（`$59` / `¥399/月`）、增长闭环版 Ultra（`$129` / `¥899/月`）、代理与集团版 Agency（`$369` / `¥2,699/月`），全档位支持零加价 BYOK。
 
 ## License
