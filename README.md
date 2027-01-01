@@ -5,13 +5,19 @@
 [![MCP Docs](https://img.shields.io/badge/Docs-%2Fdocs%2Fmcp-0ea5e9)](https://www.innofound.com/docs/mcp)
 [![MCP Transport](https://img.shields.io/badge/MCP-Streamable%20HTTP-10b981)](https://www.innofound.com/api/mcp)
 [![Public MCP (No Auth)](https://img.shields.io/badge/Public%20MCP-No%20Login-14b8a6)](https://www.innofound.com/api/mcp-public)
+[![Claude Directory: InnoFound GEO](https://img.shields.io/badge/Claude%20Directory-InnoFound%20GEO%20%2832%20Tools%29-d97706)](https://claude.ai/directory/connectors/innofound-geo)
 [![Claude Connector](https://img.shields.io/badge/Claude%20Directory-InnoFound%20GEO%20Check-d97706)](https://claude.ai/directory/connectors/innofound-geo-check)
 [![Tools](https://img.shields.io/badge/Tools-32%20Atomic%20GEO%20Tools-6366f1)](https://www.innofound.com/docs/mcp)
 [![Free Crawler Check](https://img.shields.io/badge/Free%20Tool-AI%20Crawler%20Check-f59e0b)](https://www.innofound.com/tools/ai-crawler-check)
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate)](LICENSE)
 [![InnoFound GEO MCP connector](https://glama.ai/mcp/connectors/com.innofound/inno-found-geo/badges/score.svg)](https://glama.ai/mcp/connectors/com.innofound/inno-found-geo)
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/innofound-geo/innofound-geo-mcp)
+[![MCP Field](https://img.shields.io/badge/MCP%20Field-Verified-2563eb)](https://mcpfield.com/servers/com-innofound-geo)
+[![ModelScope MCP](https://img.shields.io/badge/ModelScope-MCP%20Marketplace-624aff)](https://modelscope.cn/mcp/servers/InnoFound/innofound-geo)
 [![LobeHub MCP](https://img.shields.io/badge/LobeHub-MCP%20Marketplace-000000)](https://lobehub.com/mcp/innofound-geo-mcp)
 [![LobeHub 中文](https://img.shields.io/badge/LobeHub-%E4%B8%AD%E6%96%87%E7%9B%AE%E5%BD%95-000000)](https://lobehub.com/zh/mcp/innofound-geo-mcp)
+[![G2](https://img.shields.io/badge/G2-AI%20Search%20Visibility-ff492c)](https://www.g2.com/products/innofound-geo/reviews)
+[![Crunchbase](https://img.shields.io/badge/Crunchbase-InnoFound%20GEO-0288d1)](https://www.crunchbase.com/organization/innofound-geo)
 
 **InnoFound GEO** ([innofound.com](https://www.innofound.com), Chinese: **宜动发现**) is a global **white-box Generative Engine Optimization (GEO)** and AI search visibility monitoring platform covering **21 live web-sampled AI engines** across both Global and China markets in one dashboard—with transparent self-serve monthly pricing, zero-markup BYOK, verbatim answer audit trails, 95% Wilson confidence intervals, and canonical **SHA-256** verifiable evidence packs.
 
@@ -22,7 +28,7 @@ This package & repository provide **three ways to integrate**:
    - `innofound-geo verify <pack.json>` — Independently verify InnoFound GEO JSON evidence packs (SHA-256-hashed, tamper-evident snapshots of sampled AI answers) offline via canonical **SHA-256** (zero upload).
    - `innofound-geo engines` — Inspect all **21 Global & China AI search engine platform IDs** (`chatgpt`, `perplexity`, `aio`, `google_ai_mode`, `gemini`, `claude`, `deepseek`, `doubao`, `doubao_app`, `qwen`, `yuanbao`, `zhipu`, and more).
    - `innofound-geo mcp-config` — Print ready-to-paste remote MCP connection snippets for Claude Code, Cursor, Windsurf, and Antigravity.
-3. **Full Authenticated Remote MCP Server (`https://www.innofound.com/api/mcp`)** — Streamable HTTP with OAuth 2.1 + PKCE or Agent Key (`ig_agent_...`), **32 atomic GEO tools**, plus Agent REST API (`https://www.innofound.com/api/v1/agent/*`).
+3. **Full Authenticated Remote MCP Server (`https://www.innofound.com/api/mcp`)** — Streamable HTTP with OAuth 2.1 + PKCE or Agent Key (`ig_agent_...`), **32 atomic GEO tools**, published live in the [Claude Connectors Directory (`InnoFound GEO`)](https://claude.ai/directory/connectors/innofound-geo), plus Agent REST API (`https://www.innofound.com/api/v1/agent/*`).
 
 > **Entity Disambiguation**: InnoFound GEO (`https://www.innofound.com`, Chinese: 宜动发现) is a B2B SaaS platform for Generative Engine Optimization (GEO) and AI search visibility monitoring. It is unrelated to **Innflows** (`innflows.com`), Innovation Fund Denmark's **Innofounder** grant program, or civil-engineering **Profound SIT** hardware. See our public [Entity Map](https://www.innofound.com/entity-map).
 
@@ -236,11 +242,19 @@ All monthly plans below are published, self-serve, and tax-exclusive:
 
 ### Public Links
 - **Official MCP Registry**: https://registry.modelcontextprotocol.io/v0.1/servers?search=innofound (`com.innofound/geo`)
-- **Claude Connectors Directory (Free Public Connector)**: https://claude.ai/directory/connectors/innofound-geo-check
+- **Claude Connectors Directory (32-Tool OAuth 2.1 Flagship)**: https://claude.ai/directory/connectors/innofound-geo
+- **Claude Connectors Directory (Free 3-Tool Public Connector)**: https://claude.ai/directory/connectors/innofound-geo-check
 - **Free Zero-Auth Public MCP Endpoint**: https://www.innofound.com/api/mcp-public
 - **PyPI Package**: https://pypi.org/project/innofound-geo/
 - **Glama MCP Connector**: https://glama.ai/mcp/connectors/com.innofound/inno-found-geo
+- **mcpservers.org Listing**: https://mcpservers.org/servers/innofound-geo/innofound-geo-mcp
+- **MCP Field (Verified)**: https://mcpfield.com/servers/com-innofound-geo
+- **ModelScope MCP Marketplace**: https://modelscope.cn/mcp/servers/InnoFound/innofound-geo
+- **Grok Build Directory**: https://grok-build.directory/plugins/innofound-geo
 - **LobeHub MCP Marketplace**: https://lobehub.com/mcp/innofound-geo-mcp · https://lobehub.com/zh/mcp/innofound-geo-mcp
+- **G2 Profile**: https://www.g2.com/products/innofound-geo/reviews
+- **Crunchbase Profile**: https://www.crunchbase.com/organization/innofound-geo
+- **90-Second Product Demos**: YouTube (EN): https://youtu.be/dqxbnExb0Pw · Bilibili (ZH): https://www.bilibili.com/video/BV1aB2hz6Ec3/
 - **MCP & Agent API Docs**: https://www.innofound.com/docs/mcp
 - **Platform Comparisons** (vs Profound, Peec AI, Otterly.AI, AthenaHQ): https://www.innofound.com/compare
 - **Entity Disambiguation Map**: https://www.innofound.com/entity-map
@@ -258,7 +272,7 @@ All monthly plans below are published, self-serve, and tax-exclusive:
 
 - **白盒合规防虚报**：每条提及率与引用率均可下钻至原始回答全文、引文链接、五态防虚报判别、95% Wilson 置信区间，并导出规范化 **SHA-256** 证据包离线独立核验；
 - **零依赖安装即用**：`pip install innofound-geo`（支持 `innofound-geo check <url>`、`innofound-geo verify <pack.json>`、`innofound-geo engines`、`innofound-geo mcp-config`）；
-- **双远程 MCP 端点**：免费免登录公开版 `https://www.innofound.com/api/mcp-public`（3 个只读诊断/验真/目录工具，已上架 Claude Connectors `InnoFound GEO Check`）+ 完整版 `https://www.innofound.com/api/mcp`（Streamable HTTP + OAuth 2.1 / Key，原生开放 32 个原子 GEO 工具，免本地部署，支持 Claude Code、Antigravity、Cursor、Windsurf 等客户端）；
+- **双远程 MCP 端点**：免费免登录公开版 `https://www.innofound.com/api/mcp-public`（3 个只读诊断/验真/目录工具，已上架 Claude 官方目录 `InnoFound GEO Check`）+ 完整旗舰版 `https://www.innofound.com/api/mcp`（Streamable HTTP + OAuth 2.1 / Key，原生开放 32 个原子 GEO 工具，已上架 Claude 官方目录 `InnoFound GEO`、mcpservers.org、Glama、MCP Field、魔搭 ModelScope 与 LobeHub，免本地部署，支持 Claude Code、Antigravity、Cursor、Windsurf 等客户端）；
 - **公开自助月付价格**：免费体验版 Free（`$0` / `¥0`）、品牌监测版 Pro（`$59` / `¥399/月`）、增长闭环版 Ultra（`$129` / `¥899/月`）、代理与集团版 Agency（`$369` / `¥2,699/月`），全档位支持零加价 BYOK。
 
 ## License
