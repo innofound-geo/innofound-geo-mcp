@@ -58,6 +58,8 @@ Repository = "https://github.com/innofound-geo/innofound-geo-mcp"
 PyPI = "https://pypi.org/project/innofound-geo/"
 Compare = "https://www.innofound.com/compare"
 "Free Web Checkup" = "https://www.innofound.com/tools/ai-crawler-check"
+"Claude Connector" = "https://claude.ai/directory/connectors/innofound-geo-check"
+"Official MCP Registry" = "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.innofound/geo"
 "Glama MCP Connector" = "https://glama.ai/mcp/connectors/com.innofound/inno-found-geo"
 "LobeHub MCP" = "https://lobehub.com/mcp/innofound-geo-mcp"
 

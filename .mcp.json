@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "innofound-geo-check": {
+      "type": "http",
+      "url": "https://www.innofound.com/api/mcp-public"
+    }
+  }
+}

@@ -1,6 +1,11 @@
 {
   "mcpServers": {
+    "innofound-geo-check": {
+      "type": "http",
+      "url": "https://www.innofound.com/api/mcp-public"
+    },
     "innofound-geo-agent": {
+      "type": "http",
       "url": "https://www.innofound.com/api/mcp",
       "headers": {
         "X-Agent-Key": "ig_agent_YOUR_KEY_HERE"
