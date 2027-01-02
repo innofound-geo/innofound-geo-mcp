@@ -8,14 +8,14 @@
   "homepage": "https://www.innofound.com/docs/mcp",
   "repository": {
     "type": "git",
-    "url": "https://github.com/innofound-geo/innofound-geo-mcp.git",
+    "url": "git+https://github.com/innofound-geo/innofound-geo-mcp.git",
     "directory": "npm"
   },
   "bugs": {
     "url": "https://github.com/innofound-geo/innofound-geo-mcp/issues"
   },
   "bin": {
-    "innofound-geo-mcp": "./bin/innofound-geo-mcp.mjs"
+    "innofound-geo-mcp": "bin/innofound-geo-mcp.mjs"
   },
   "files": [
     "bin/",
