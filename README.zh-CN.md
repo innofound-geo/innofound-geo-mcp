@@ -20,7 +20,15 @@
 ## 一、四类开箱即用接入方式（均支持零门槛体验）
 
 ### 1. 免登录、免 Key 公开远程 MCP（Streamable HTTP · ¥0）
-直接接入 **Cherry Studio、Trae、Cursor、Claude Code、OpenClaw、扣子 Coze、腾讯元器、阿里云百炼、Dify、n8n**：
+直接接入 **Hermes Agent、Cherry Studio、Trae、Cursor、Claude Code、OpenClaw、扣子 Coze、腾讯元器、阿里云百炼、Dify、n8n**：
+
+- **Hermes Agent 一键接入**：
+  ```bash
+  # 免费免登录 3 工具公开 MCP
+  hermes mcp add innofound-geo-public --url https://www.innofound.com/api/mcp-public
+  # 可选：完整 32 工具工作台 MCP（OAuth 2.1 + PKCE）
+  hermes mcp add innofound-geo --url https://www.innofound.com/api/mcp --auth oauth
+  ```
 
 - 端点地址：`https://www.innofound.com/api/mcp-public`
 - 传输协议：**Streamable HTTP (`POST`)**，无需注册、无需 API Key

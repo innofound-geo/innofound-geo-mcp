@@ -18,7 +18,7 @@ metadata:
   repository: "https://github.com/innofound-geo/innofound-geo-mcp"
   mcp_public_url: "https://www.innofound.com/api/mcp-public"
   mcp_full_url: "https://www.innofound.com/api/mcp"
-  advisory_only: true
+  advisory_only: "true"
 ---
 
 # InnoFound GEO (`innofound-geo`) — White-Box GEO & AI Crawler Audit Skill
@@ -63,7 +63,15 @@ curl -sS -X POST "https://www.innofound.com/api/mcp-public" \
   }'
 ```
 
-**MCP client snippet (Cherry Studio / OpenClaw / Trae / Cursor / Claude Code / Windsurf):**
+**MCP client snippet (Hermes Agent / Cherry Studio / OpenClaw / Trae / Cursor / Claude Code / Windsurf):**
+
+```bash
+# Hermes Agent — zero-auth public connector (3 read-only tools):
+hermes mcp add innofound-geo-public --url https://www.innofound.com/api/mcp-public
+
+# Hermes Agent — full 32-tool workspace connector (OAuth 2.1 + PKCE):
+hermes mcp add innofound-geo --url https://www.innofound.com/api/mcp --auth oauth
+```
 
 ```json
 {

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "innofound-geo",
+  "version": "2.0.0",
+  "description": "White-box Generative Engine Optimization (GEO) & AI crawler audit plugin: free zero-auth Streamable HTTP MCP (robots.txt for 8 AI bots, /llms.txt v2 & dead-link audit, SHA-256 evidence pack ledger check, 21 Global & China AI engines catalog) plus workflow skill and optional 32-tool OAuth 2.1 workspace MCP.",
+  "author": {
+    "name": "InnoFound GEO",
+    "email": "support@innofound.com",
+    "url": "https://www.innofound.com"
+  },
+  "homepage": "https://www.innofound.com/docs/mcp",
+  "repository": "https://github.com/innofound-geo/innofound-geo-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "geo",
+    "ai-search",
+    "seo",
+    "llms-txt",
+    "crawler-audit",
+    "visibility"
+  ]
+}

@@ -120,6 +120,30 @@ Built for both global SaaS/brand teams and cross-border ecommerce teams operatin
 
 ---
 
+## Hermes Agent (Portable Agent Plugin v1)
+
+This repository ships a **Portable Agent Plugins v1** bundle (`plugin.json` + `mcp.json` + `skills/innofound-geo/SKILL.md`) with zero local plugin code for [Nous Research Hermes Agent](https://github.com/NousResearch/hermes-agent):
+
+```bash
+# Install the portable plugin (zero-auth public MCP + workflow skill)
+hermes plugins install https://github.com/innofound-geo/innofound-geo-mcp
+
+# Or connect the free public MCP server directly (no signup, no API key)
+hermes mcp add innofound-geo-public --url https://www.innofound.com/api/mcp-public
+
+# Optional: connect the full 32-tool workspace MCP via OAuth 2.1 + PKCE
+hermes mcp add innofound-geo --url https://www.innofound.com/api/mcp --auth oauth
+```
+
+### Security & Privacy Disclosure
+
+- **Hosted-only portable package**: `plugin.json` + `mcp.json` + `skills/innofound-geo/SKILL.md` only; no Python plugin hooks, no background daemons, no self-updating code, and no telemetry.
+- **Zero-auth read-only default**: The bundled `innofound-geo-public` server (`https://www.innofound.com/api/mcp-public`) exposes only 3 strictly read-only, zero-cost tools (`ai_crawler_check`, `verify_evidence_pack`, `list_supported_engines`). No local files are read or uploaded; only the explicit tool arguments (`url` / optional `brand`, `pack_id` + `content_hash`, or `region`) are sent over HTTPS to `www.innofound.com`.
+- **Context handling**: Tool results enter the active Hermes session context and therefore reach the user's configured model provider.
+- **Optional authenticated 32-tool endpoint**: The full workspace endpoint (`https://www.innofound.com/api/mcp`) is **not** enabled automatically by `mcp.json`. Users opt in explicitly via `hermes mcp add innofound-geo --url https://www.innofound.com/api/mcp --auth oauth` (OAuth 2.1 + PKCE; Hermes stores and refreshes OAuth tokens—no credentials are stored in this plugin). That authenticated endpoint includes write-capable and plan-metered tools (`sampling_run_now`, `action_task_retest`, `project_create/update/delete`, `question_batch_create/delete`, `brand_fact_manage`, `tracking_plan_configure`, `report_live_link_manage`).
+
+---
+
 ## Free Zero-Auth Public Remote MCP Server (`https://www.innofound.com/api/mcp-public`)
 
 Connect directly with **no InnoFound account and no API key** (also live in the [Claude Connectors Directory](https://claude.ai/directory/connectors/innofound-geo-check)):
