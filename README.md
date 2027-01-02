@@ -40,7 +40,11 @@ This package & repository provide **three ways to integrate**:
 ## Install & Run in 10 Seconds (Zero Account, Zero API Key)
 
 ```bash
+# Python CLI (zero dependencies, Python 3.10+)
 pip install innofound-geo
+
+# Or Node.js CLI & stdio MCP bridge (zero dependencies, Node 18+)
+npx innofound-geo-mcp check https://example.com
 ```
 
 ### 1. Audit Any Website for AI Crawlers, `/llms.txt` & SPA Fallback Bugs
