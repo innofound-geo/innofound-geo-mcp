@@ -19,6 +19,7 @@
 [![LobeHub MCP](https://img.shields.io/badge/LobeHub-MCP%20Marketplace-000000)](https://lobehub.com/mcp/innofound-geo-mcp)
 [![LobeHub 中文](https://img.shields.io/badge/LobeHub-%E4%B8%AD%E6%96%87%E7%9B%AE%E5%BD%95-000000)](https://lobehub.com/zh/mcp/innofound-geo-mcp)
 [![G2](https://img.shields.io/badge/G2-AI%20Search%20Visibility-ff492c)](https://www.g2.com/products/innofound-geo/reviews)
+[![SaaSHub](https://img.shields.io/badge/SaaSHub-Approved-1e40af)](https://www.saashub.com/innofound)
 [![Crunchbase](https://img.shields.io/badge/Crunchbase-InnoFound%20GEO-0288d1)](https://www.crunchbase.com/organization/innofound-geo)
 
 **InnoFound GEO** ([innofound.com](https://www.innofound.com), Chinese: **宜动发现**) is a global **white-box Generative Engine Optimization (GEO)** and AI search visibility monitoring platform covering **21 live web-sampled AI engines** across both Global and China markets in one dashboard—with transparent self-serve monthly pricing, zero-markup BYOK, verbatim answer audit trails, 95% Wilson confidence intervals, and canonical **SHA-256** verifiable evidence packs.
@@ -279,6 +280,7 @@ All monthly plans below are published, self-serve, and tax-exclusive:
 - **Grok Build Directory**: https://grok-build.directory/plugins/innofound-geo
 - **LobeHub MCP Marketplace**: https://lobehub.com/mcp/innofound-geo-mcp · https://lobehub.com/zh/mcp/innofound-geo-mcp
 - **G2 Profile**: https://www.g2.com/products/innofound-geo/reviews
+- **SaaSHub Listing (Approved)**: https://www.saashub.com/innofound
 - **Crunchbase Profile**: https://www.crunchbase.com/organization/innofound-geo
 - **90-Second Product Demos**: YouTube (EN): https://youtu.be/dqxbnExb0Pw · Bilibili (ZH): https://www.bilibili.com/video/BV1aB2hz6Ec3/
 - **MCP & Agent API Docs**: https://www.innofound.com/docs/mcp

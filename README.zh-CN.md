@@ -9,6 +9,7 @@
 [![ModelScope 魔搭](https://img.shields.io/badge/ModelScope-MCP%20广场-624aff)](https://modelscope.cn/mcp/servers/InnoFound/innofound-geo)
 [![Glama Grade A](https://glama.ai/mcp/connectors/com.innofound/inno-found-geo/badges/score.svg)](https://glama.ai/mcp/connectors/com.innofound/inno-found-geo)
 [![mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/innofound-geo/innofound-geo-mcp)
+[![SaaSHub](https://img.shields.io/badge/SaaSHub-Approved-1e40af)](https://www.saashub.com/innofound)
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate)](LICENSE)
 
 **InnoFound GEO（宜动发现 · [innofound.com](https://www.innofound.com)）** 是面向全球化品牌与代理机构的**白盒生成式引擎优化（GEO）与 AI 搜索可见性监测平台**。单一双语面板同步监测 **21 款全球主流 AI 与中国 AI 引擎的联网实测采样**——同时覆盖 **ChatGPT、Perplexity、Google AI Overviews（`aio`）、Google AI Mode（`google_ai_mode`）、Google Gemini、Claude、Copilot、Grok** 与 **DeepSeek、豆包网页及豆包 App 移动端商品/直播/团购卡（`doubao_app`）、通义千问、腾讯元宝、智谱 GLM**。
